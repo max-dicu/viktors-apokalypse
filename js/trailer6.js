@@ -68,6 +68,8 @@
     const cleanScene = () => { try { L.clearMasikFx && L.clearMasikFx(); L.clearBattleFx && L.clearBattleFx(); } catch (e) { /* egal */ } for (const m of spawned) { try { m.dead = true; if (m.rig && m.rig.root) { m.rig.root.visible = false; L.scene.remove(m.rig.root); } const i = L.ents.monsters.indexOf(m); if (i >= 0) L.ents.monsters.splice(i, 1); } catch (e) { /* egal */ } } spawned.length = 0; P.hot[2] = null; P.hot[3] = null; P.hot[4] = null; P.sel = -1; if (P.rig && P.rig.head) P.rig.head.visible = true; L.shake = 0; L.fovKick = 0; };
     const used = []; const meadow = (rad, seed) => { for (let k = 0; k < 1500; k++) { const a = (k + seed * 37) * 0.53, d = 450 + (k % 18) * 50, cx = Math.sin(a) * d, cz = Math.cos(a) * d; if (Math.abs(cx) > 1350 || Math.abs(cz) > 1350) continue; let ok = true; try { ok = !L.queryBoxes(cx, cz, rad).some((b) => b.h > 1.5) && !L.queryBoxes(cx, cz + 90, rad * 0.6).some((b) => b.h > 1.5); } catch (e) { ok = true; } if (ok && used.every((p) => Math.hypot(p[0] - cx, p[1] - cz) > 160)) { used.push([cx, cz]); return [cx, cz]; } } for (let k = 0; k < 400; k++) { const cx = -1250 + (k % 20) * 130, cz = -1250 + Math.floor(k / 20) * 130; if (used.every((p) => Math.hypot(p[0] - cx, p[1] - cz) > 160)) { used.push([cx, cz]); return [cx, cz]; } } return [900, 900]; }; // nie zwei Szenen am selben Ort
     const SP = {}; ['u', 'm', 'w', 'n', 'c', 'g', 'r', 'j', 'f', 'v', 'p', 'a', 'k', 'o'].forEach((k) => { SP[k] = meadow(k === 'w' ? 40 : 60, k.charCodeAt(0)); });
+    for (let n = 0; n < 40 && Math.hypot(SP.k[0] - SP.r[0], SP.k[1] - SP.r[1]) < 650; n++) SP.k = meadow(60, 200 + n);
+    for (let n = 0; n < 40 && Math.hypot(SP.o[0] - SP.r[0], SP.o[1] - SP.r[1]) < 650; n++) SP.o = meadow(60, 300 + n);
     const tpS = (k) => tp(SP[k][0], SP[k][1]); L._t6SP = SP;
     const props = []; const prop = (o, x, y, z, s) => { if (!o) return null; const r = o.rig ? o.rig.root : (o.root || o.g || o); if (!r || !r.isObject3D) return null; if (r.parent) r.parent.remove(r); if (s) r.scale.setScalar(s); r.position.set(x, y, z); r.traverse((m) => { m.frustumCulled = false; }); L.scene.add(r); props.push(r); return r; };
     // ---------- Darsteller vorab bauen (kein Nachladen während der Aufnahme) ----------
@@ -108,11 +110,11 @@
       // Pusha, der weise Hund
       { d: 1.1, place() { const s0 = L.pushaSpot || { x: L.TOWER.x + 120, z: L.TOWER.z, yaw: 0 }; tp(s0.x + Math.sin(s0.yaw) * 9, s0.z + Math.cos(s0.yaw) * 9); sky(16.5, 'klar'); }, cam(u) { const s0 = L.pushaSpot || { x: P.x, z: P.z, yaw: 0 }, fx = Math.sin(s0.yaw), fz = Math.cos(s0.yaw); return { x: s0.x + fx * (6.5 - u * 1.6) + fz * 1.5, y: 3.1, z: s0.z + fz * (6.5 - u * 1.6) - fx * 1.5, lx: s0.x, ly: 2.6, lz: s0.z }; } },
       // Dreamcore
-      { d: 1.0, place() { tp(L.DIM_PORTAL.x + 30, L.DIM_PORTAL.z + 10, L.DIM_PORTAL.y || 8); P.camYaw = Math.PI / 2; }, cam(u) { return { x: P.x - 2 + u * 3, y: (P.y || 8) + 2, z: P.z - 3, lx: P.x + 30, ly: (P.y || 8) + 4, lz: P.z + 8 }; } },
+      { id: 'dream', d: 1.6, place() { const I = (L.ISL || []).find((q) => q.id === 'dim') || L.DIM; tp(I.x + 20, I.z + 20, 1); }, cam(u) { const I = (L.ISL || []).find((q) => q.id === 'dim') || L.DIM; const a = 0.8 + u * 0.25; return { x: I.x + Math.sin(a) * 70, y: 22 + u * 6, z: I.z + Math.cos(a) * 70, lx: I.x, ly: 30, lz: I.z }; } },
       // Märchenwelt (ohne Beyza: Kamera schaut von ihr weg)
       { d: 1.1, place() { try { L.fairyEnter && L.fairyEnter(); } catch (e) { /* egal */ } }, cam(u) { const b = L.fairyBeyza && L.fairyBeyza(); const ax = b ? P.x - (b.x - P.x) : P.x + 40, az = b ? P.z - (b.z - P.z) : P.z + 40; return { x: P.x + u * 2, y: (P.y || 2) + 6 + u * 4, z: P.z, lx: ax, ly: (P.y || 2) + 4, lz: az }; } },
       // Ruslan mit Schild vor seinem Riesenbagger
-      { d: 1.4, place() { tp(SP.k[0], SP.k[1] - 40); sky(13.5, 'klar'); }, cam(u) { return { x: SP.k[0] - 14 + u * 6, y: 4 + u * 3, z: SP.k[1] - 34 + u * 4, lx: SP.k[0] + 4, ly: 9, lz: SP.k[1] + 10 }; } },
+      { id: 'rus', d: 2.3, place() { tp(SP.k[0], SP.k[1] - 40); sky(13.5, 'klar'); }, cam(u) { const k = u / 2.3; return { x: SP.k[0] - 16 + k * 5, y: 4 + k * 2.5, z: SP.k[1] - 36 + k * 3, lx: SP.k[0] + 4, ly: 9, lz: SP.k[1] + 10 }; } },
       // Richard, Viktor und Daniel
       { d: 1.2, place() { tp(SP.o[0], SP.o[1] - 12); sky(18, 'klar'); }, cam(u) { return { x: SP.o[0] + 1 - u * 2, y: 1.8, z: SP.o[1] - 7 + u * 1.2, lx: SP.o[0], ly: 1.6, lz: SP.o[1] }; } },
       // Auge des Agamotto: Zeit anhalten
@@ -142,6 +144,7 @@
     // Zeitplan
     // Reihenfolge: Szenen vor dem Smash so dehnen/stauchen, dass Hand (Kill + 2,75 s) und Smash (Kill + 21,3 s) genau passen
     const ix = (id) => SH.findIndex((q) => q.id === id);
+    { const H = SH.splice(ix('hand'), 1)[0]; let pos = ix('smash'), acc = 0; while (pos > 0 && acc + SH[pos - 1].d + H.d <= 18.6) { pos--; acc += SH[pos].d; } SH.splice(pos, 0, H); }
     { const h = ix('hand'), sm = ix('smash'); let gap = 0; for (let i = h; i < sm; i++) gap += SH[i].d; const need = 18.15, flex = SH.slice(h + 1, sm).filter((q) => !q.id); const per = (need - gap) / Math.max(1, flex.length); flex.forEach((q) => { q.d = Math.max(0.8, q.d + per); }); }
     const INTRO = 0.2; let tt = INTRO; SH.forEach((s) => { s.t = tt; tt += s.d; });
     const OUTRO = tt, END = OUTRO + 3.8;
@@ -174,7 +177,7 @@
       }
       finish(true); return null;
     };
-    let ready = false, t0 = 0, cur = -1, ended = false, out = null; const AC = L.audio && L.audio.ctx;
+    let ready = false, t0 = 0, cur = -1, ended = false, out = null; L._t6SH = SH; L._t6time = () => (ready ? performance.now() / 1000 - t0 : -1); const AC = L.audio && L.audio.ctx;
     function finish(done) {
       if (ended) return; ended = true;
       try { if (out) out.gain.setTargetAtTime(0, AC.currentTime, 0.3); } catch (e) { /* egal */ }
@@ -203,7 +206,7 @@
         U.prep.remove(); U.dip.style.opacity = '1';
         U.intro.innerHTML = '<div id="t5a" style="font:600 clamp(14px,2.6vw,26px) Georgia,serif;letter-spacing:8px;color:#d8d0b8;opacity:0;transition:opacity .6s">MAXI D. STUDIO PRESENTS</div><div id="t5b" style="font:900 clamp(40px,9vw,110px) Impact,Arial Black;letter-spacing:4px;color:#e8e2cc;text-shadow:0 0 30px rgba(200,40,40,.6);opacity:0;transform:scale(1.25);transition:opacity .7s,transform 1.6s ease-out;margin-top:16px">VIKTORS APOKALYPSE</div>';
         setTimeout(() => { const a = U.intro.querySelector('#t5a'); if (a) a.style.opacity = 1; }, 50); setTimeout(() => { const a = U.intro.querySelector('#t5a'); if (a) a.style.opacity = 0; }, 1000); setTimeout(() => { const b = U.intro.querySelector('#t5b'); if (b) { b.style.opacity = 1; b.style.transform = 'scale(1)'; } }, 1100);
-        const startMain = () => { try { L.initAudio && L.initAudio(); if (AC) out = music(AC, AC.currentTime + 0.05, E); } catch (e) { /* ohne Ton */ } t0 = performance.now() / 1000; ready = true; };
+        const startMain = () => { try { L.initAudio && L.initAudio(); if (AC) out = music(AC, AC.currentTime + 0.05, E); } catch (e) { /* ohne Ton */ } U.intro.innerHTML = ''; t0 = performance.now() / 1000; ready = true; };
         ready = false; U.dip.style.opacity = '1'; U.intro.style.visibility = 'hidden'; let started = false;
         const go2 = () => { if (started) return; started = true; U.intro.style.visibility = ''; startMain(); };
         const masik = () => { if (L.playCatFilm) L.playCatFilm(go2, { from: 16.6, to: 23.8, z: 700 }); else go2(); };
