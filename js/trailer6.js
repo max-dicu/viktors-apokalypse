@@ -39,7 +39,7 @@
     L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || (Date.now() < OPEN_UNTIL ? '125d0ys3kw3' : null) });
     L._catBypass = true; document.getElementById('btnPlay').click(); L._catBypass = false;
     const css = document.createElement('style');
-    css.textContent = `body.trl5>*:not(#c):not(#trl5):not(#introV):not(#catFilm):not(#bLab):not(#bCombo):not(.bDmg){visibility:hidden!important}#introV{z-index:700!important}#introV small{display:none!important}#catFilm>div[style*="right:14px"]{display:none!important}#trl5{position:fixed;inset:0;z-index:500;pointer-events:none}
+    css.textContent = `body.trl5>*:not(#c):not(#trl5):not(#introV):not(#catFilm){visibility:hidden!important}#introV{z-index:700!important}#introV small{display:none!important}#catFilm>div[style*="right:14px"]{display:none!important}#trl5{position:fixed;inset:0;z-index:500;pointer-events:none}
     #t5Dip{position:absolute;inset:0;background:#000;opacity:1}#t5Fl{position:absolute;inset:0;background:#fff;opacity:0}#t5In{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8e2cc;text-align:center}
     #t5Joy{position:absolute;left:0;right:0;top:38%;text-align:center;font:900 clamp(34px,8vw,96px) Impact,'Arial Black';color:#ffde20;-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000;transform:scale(.3) rotate(-6deg);opacity:0}
     #t5Joy.on{animation:t5p .3s cubic-bezier(.2,1.7,.4,1) forwards}@keyframes t5p{to{transform:scale(1) rotate(-6deg);opacity:1}}#t5Prep{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 22px Arial;background:#000;pointer-events:auto;cursor:pointer;text-align:center;gap:12px}`;
@@ -160,13 +160,13 @@
           const pos = new T.Vector3(P.x, (P.y || 0) + 1.65, P.z), look = new T.Vector3(P.x, (P.y || 0) + 1.45 + u * 0.05, P.z + 12);
           const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, look, new T.Vector3(0, 1, 0)));
           const raise = sm(cl(u / 0.5)), pre = sm(cl((u - 0.5) / 0.35)), sn = cl((u - 0.9) / 0.07), after = cl((u - 1.0) / 0.4);
-          const shake = u > 0.9 && u < 1.3 ? (Math.random() - 0.5) * 0.012 : 0;
-          G.g.position.copy(new T.Vector3(0.15 - 0.04 * raise + shake, -0.5 + 0.36 * raise - after * 0.04 + shake, -0.5 + 0.1 * raise).applyQuaternion(q).add(pos));
+          const shake = 0;
+          G.g.position.copy(new T.Vector3(0.2 - 0.05 * raise, -0.55 + 0.37 * raise - after * 0.03, -0.72 + 0.08 * raise).applyQuaternion(q).add(pos));
           G.g.quaternion.copy(q); G.g.rotateZ(0.35 - 0.22 * raise); G.g.rotateY(-0.25 * raise); G.g.rotateX(0.1);
           G.fingers.forEach((f, i) => { const c = i === 1 ? -0.25 - 0.35 * pre - 1.0 * sn : i === 0 ? -0.2 - 0.35 * pre : -0.25 - 1.1 * pre; f[0].rotation.x = c; f[1].rotation.x = c * 0.9; f[2].rotation.x = c * 0.7; });
           G.th.rotation.z = 0.8 - 0.55 * pre + 0.25 * sn; G.th.rotation.x = -0.5 * pre; G.th2.rotation.z = -0.2 * pre;
-          const glow = Math.min(1, pre * 0.6 + sn) * (1 - after * 0.6); G.light.intensity = glow * 3; G.stones.forEach((s) => { s.material.opacity = 0.25 + glow * 0.6; s.scale.setScalar(1 + glow * 0.8 + Math.sin(u * 40) * 0.1 * glow); });
-          if (u >= 0.9 && !this.sn) { this.sn = u; try { L._gStone && L._gStone(6); } catch (e) { /* egal */ } U.flash(0.9); L.shake = 1.2; L.fovKick = 10;
+          const glow = Math.min(1, pre * 0.6 + sn) * (1 - after * 0.6); G.light.intensity = glow * 3; G.stones.forEach((s) => { s.material.opacity = 0.25 + glow * 0.6; s.scale.setScalar(0.7 + glow * 0.35); });
+          if (u >= 0.9 && !this.sn) { this.sn = u; try { L._gStone && L._gStone(6); } catch (e) { /* egal */ } U.flash(0.9); L.fovKick = 6;
             try { L.nz({ dur: 0.05, f: 4200, type: 'highpass', vol: 0.7 }); L.nz({ dur: 1.2, f: 200, fTo: 60, type: 'lowpass', vol: 0.5, delay: 0.05 }); } catch (e) { /* egal */ } }
           if (this.sn) { const k = (u - this.sn) / 1.0; (this.mons || []).forEach((m, i) => { if (!m.rig || !m.rig.root) return; const kk = k - i * 0.08; if (kk > 0 && kk < 1) { for (let n = 0; n < 3; n++) L.fx(L.pick(['#5a4a3a', '#7a6a58', '#3a3028', '#9a8a70']), m.x + (Math.random() - 0.5) * 1.2, 0.3 + Math.random() * 2 * (1 - kk), m.z + (Math.random() - 0.5) * 1.2, 1, 0.4, { vx: 2.5, vz: -1, up: 0.8, g: -0.1, size: 0.09, life: 1.6 }); m.rig.root.scale.y = Math.max(0.05, 1 - kk); m.calmT = 99; } if (kk >= 1) m.rig.root.visible = false; }); }
           return { x: pos.x, y: pos.y, z: pos.z, lx: look.x, ly: look.y, lz: look.z };
@@ -195,6 +195,7 @@
     const prepList = SH.map((s) => s);
     let pi = 0, pcam = null;
     const shot = () => {
+      L.shake = 0;
       if (!ready) return pcam || { x: P.x, y: 300, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 };
       const t = performance.now() / 1000 - t0;
       // zeitkritische Hintergrund-Ereignisse
@@ -210,7 +211,7 @@
       }
       if (t < END) {
         // Outro: aus der Stadt herauszoomen
-        if (!U.out) { U.out = true; if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } tp(0, 60); sky(17.8, 'klar'); U.dipIt(); setTimeout(() => { U.intro.innerHTML = '<div style="font:900 clamp(34px,7vw,90px) Impact,Arial Black;letter-spacing:3px;color:#fff;text-shadow:0 0 30px rgba(200,40,40,.8),0 4px 0 #000">VIKTORS APOKALYPSE</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#ffe040;margin-top:24px;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000">Dieses und weitere Spiele</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#ffe040;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000">🔗 in der Bio</div>'; }, 900); }
+        if (!U.out) { U.out = true; if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } tp(0, 60); sky(17.8, 'klar'); U.dipIt(); setTimeout(() => { U.intro.innerHTML = '<div style="font:900 clamp(34px,7vw,90px) Impact,Arial Black;letter-spacing:3px;color:#fff;text-shadow:0 0 30px rgba(200,40,40,.8),0 4px 0 #000">VIKTORS APOKALYPSE</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;margin-top:24px;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">Dieses und weitere Spiele</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">🔗 in der Bio</div>'; }, 900); }
         const k = ease((t - OUTRO) / 3.4); return { x: lerp(20, 600, k), y: lerp(8, 900, k), z: 60 + lerp(20, 600, k), lx: 0, ly: 0, lz: 60 };
       }
       finish(true); return null;
