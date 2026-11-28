@@ -146,6 +146,8 @@
     const ix = (id) => SH.findIndex((q) => q.id === id);
     { const H = SH.splice(ix('hand'), 1)[0]; let pos = ix('smash'), acc = 0; while (pos > 0 && acc + SH[pos - 1].d + H.d <= 18.6) { pos--; acc += SH[pos].d; } SH.splice(pos, 0, H); }
     { const h = ix('hand'), sm = ix('smash'); let gap = 0; for (let i = h; i < sm; i++) gap += SH[i].d; const need = 18.15, flex = SH.slice(h + 1, sm).filter((q) => !q.id); const per = (need - gap) / Math.max(1, flex.length); flex.forEach((q) => { q.d = Math.max(0.8, q.d + per); }); }
+    // Weltwechsel (Märchenwelt, Mond, Dreamcore, Backrooms, Asgard): die ersten Bilder kurz verdecken, bis die Welt fertig aufgebaut ist
+    SH.forEach((q) => { q.dip = /fairyEnter|MOON|DIM|backEnter|ASGARD/.test(q.place.toString()); });
     const INTRO = 0.2; let tt = INTRO; SH.forEach((s) => { s.t = tt; tt += s.d; });
     const OUTRO = tt, END = OUTRO + 3.8;
     // Ereignisse, die zeitlich passen müssen: Koloss-Hand (Kill + 2,7–5,5 s), Smash (Kill + 21,3 s), Suplex (IVA-Start + 17,2–20,5 s), Richard (Ruslan-Start + 11,2 s)
@@ -167,7 +169,7 @@
       if (t < INTRO) return { x: SP.m[0], y: 300, z: SP.m[1], lx: SP.m[0], ly: 0, lz: SP.m[1] + 1 };
       if (t < OUTRO) {
         const i = SH.findIndex((s) => t >= s.t && t < s.t + s.d);
-        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; cleanScene(); U.dipIt(); if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
+        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; cleanScene(); U.dipIt(); if (SH[i].dip) { U.dip.style.transition = 'none'; U.dip.style.opacity = '1'; clearTimeout(U.dipT); U.dipT = setTimeout(() => { U.dip.style.transition = 'opacity .18s'; U.dip.style.opacity = '0'; }, 260); } if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
         try { return SH[cur].cam(t - SH[cur].t); } catch (e) { return { x: P.x, y: 20, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; }
       }
       if (t < END) {
