@@ -673,7 +673,7 @@
     if (!block) {
       if (L.hit('KeyC')) P.stance = P.stance === 'crouch' ? 'stand' : 'crouch';
       if (L.hit('KeyX')) P.stance = P.stance === 'crawl' ? 'crouch' : 'crawl';
-      for (let i = 0; i < 5; i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
+      for (let i = 0; i < Math.min(9, P.hot.length); i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
     }
     // 🛡️ Fliegen – nur mit dem freigeschalteten Wächter-Skin. V = abheben / landen
     const canFly = !!(L.suitOn() || L.titanOn() || (L.heroFly && L.heroFly()));
@@ -1266,7 +1266,7 @@
         L.msg('🚗 Du sitzt jetzt am Steuer'); L.snd.key();
         return;
       }
-      for (let i = 0; i < 5; i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
+      for (let i = 0; i < Math.min(9, P.hot.length); i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
     }
     P.x = v.x; P.z = v.z; P.y = v.alt || 0;
     const rpm = Math.abs(v.speed) / (t.vmax / 3.6);
@@ -1304,7 +1304,7 @@
       if (L.hit('KeyF')) { leaveVehicle(false); return; }
       if (L.hit('KeyB') && t.kind === 'car') { P.belted = !P.belted; L.snd.belt(P.belted); L.msg(P.belted ? '✅ Angeschnallt' : '⚠️ Gurt gelöst'); }
       if (L.hit('KeyH')) { L.snd.hupe({ x: v.x, y: 1, z: v.z }); L.makeNoise(v.x, v.z, 150, P); }
-      for (let i = 0; i < 5; i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
+      for (let i = 0; i < Math.min(9, P.hot.length); i++) if (L.hit('Digit' + (i + 1))) L.selectSlot(i);
     }
     if (!block && L.hit('KeyT') && t.teleport) { if (P.tpCd > 0) L.msg('⏳ Teleport lädt noch … ' + Math.ceil(P.tpCd) + ' s', 1200); else teleportVehicle(v); }
     if (t.fly) updateFlight(v, dt, !block && (L.keys.KeyE || L.keys.KeyR), !block && (L.keys.KeyC || L.keys.ShiftLeft || L.keys.ShiftRight));

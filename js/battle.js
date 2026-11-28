@@ -28,12 +28,12 @@
   function flashBall(p, col, r, dur) { const m = new T.Mesh(new T.SphereGeometry(1, 16, 12), add(col, 0.9)); m.position.copy(p); addFx(m, dur, (o, k) => { o.scale.setScalar(r * (0.3 + k)); o.material.opacity = 0.9 * (1 - k); }); }
   function dmgNum(x, y, z, n, col) {
     const v = new T.Vector3(x, y, z).project(L.camera); if (v.z > 1) return;
-    const d = document.createElement('div'); d.textContent = Math.round(n);
+    const d = document.createElement('div'); d.className = 'bDmg'; d.textContent = Math.round(n);
     d.style.cssText = `position:fixed;left:${(v.x * 0.5 + 0.5) * innerWidth}px;top:${(-v.y * 0.5 + 0.5) * innerHeight}px;transform:translate(-50%,-50%) scale(1.4);font:900 ${n > 100 ? 34 : 24}px Impact,Arial Black;color:${col || '#fff'};-webkit-text-stroke:2px #000;pointer-events:none;z-index:40;transition:transform .5s ease-out,opacity .5s,top .6s ease-out`;
     document.body.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'translate(-50%,-50%) scale(1)'; d.style.top = (parseFloat(d.style.top) - 60) + 'px'; d.style.opacity = '0'; }); setTimeout(() => d.remove(), 700);
   }
   // Combo-Zähler
-  const combo = document.createElement('div'); combo.style.cssText = 'position:fixed;right:24px;top:38%;font:900 46px Impact,Arial Black;color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #000;pointer-events:none;z-index:40;opacity:0;transition:opacity .3s;text-align:right';
+  const combo = document.createElement('div'); combo.id = 'bCombo'; combo.style.cssText = 'position:fixed;right:24px;top:38%;font:900 46px Impact,Arial Black;color:#fff;-webkit-text-stroke:2px #000;text-shadow:0 4px 0 #000;pointer-events:none;z-index:40;opacity:0;transition:opacity .3s;text-align:right';
   document.body.appendChild(combo); let comboN = 0, comboT = 0;
   function countHit(n) { comboN += n; comboT = 2; combo.innerHTML = comboN + '<div style="font-size:18px">HIT COMBO</div>'; combo.style.opacity = '1'; combo.animate([{ transform: 'scale(1.5) rotate(-6deg)' }, { transform: 'scale(1) rotate(0)' }], { duration: 160 }); }
 
@@ -112,8 +112,8 @@
   const DMG = { s1: 70, s2: 90, u: 420 }, CD = { s1: 5, s2: 8 };
   const S = { cd: { s1: 0, s2: 0 }, pose: null, poseT: 0, poseD: 0 };
 
-  function useMove(slot) {
-    const kit = KITS[skin()], mv = slot === 'u' ? kit.u : kit[slot], big = slot === 'u';
+  function useMove(slot, force) {
+    const kit = KITS[force !== undefined && KITS[force] ? force : skin()], mv = slot === 'u' ? kit.u : kit[slot], big = slot === 'u';
     S.pose = mv.pose; S.poseT = 0; S.poseD = big ? 1.0 : 0.55;
     const c = { col: kit.col, dmg: DMG[slot] };
     // Anlauf: kurz Zeitlupe + Zoom bei der Ultimate, dann zuschlagen
@@ -123,7 +123,7 @@
     L.snd && L.snd.swing && L.snd.swing(); L.nz && L.nz({ dur: big ? 0.8 : 0.3, f: 400, fTo: 2400, type: 'bandpass', vol: big ? 0.35 : 0.2 });
   }
   // Name des Moves kurz einblenden
-  const lab = document.createElement('div'); lab.style.cssText = 'position:fixed;left:50%;top:24%;transform:translateX(-50%);font:900 30px Impact,Arial Black;letter-spacing:2px;-webkit-text-stroke:1.5px #000;text-shadow:0 3px 0 #000;pointer-events:none;z-index:40;opacity:0;transition:opacity .4s';
+  const lab = document.createElement('div'); lab.id = 'bLab'; lab.style.cssText = 'position:fixed;left:50%;top:24%;transform:translateX(-50%);font:900 30px Impact,Arial Black;letter-spacing:2px;-webkit-text-stroke:1.5px #000;text-shadow:0 3px 0 #000;pointer-events:none;z-index:40;opacity:0;transition:opacity .4s';
   document.body.appendChild(lab);
   function label(n, col) { lab.textContent = n.toUpperCase(); lab.style.color = '#' + new T.Color(col).getHexString(); lab.style.opacity = '1'; lab.animate([{ transform: 'translateX(-50%) scale(1.6)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 180 }); clearTimeout(lab._t); lab._t = setTimeout(() => { lab.style.opacity = '0'; }, 900); }
 
@@ -188,4 +188,5 @@
   L.clearBattleFx = () => { for (const f of fxs) L.scene.remove(f.o); fxs.length = 0; slowT = 0; L.timeScale = 1; S.pose = null; comboN = 0; combo.style.opacity = '0'; lab.style.opacity = '0'; const c = cv(); if (c) c.style.filter = ''; };
   L.battleKits = KITS; L.battleA = A; L.battleFx = { ring, flashBall, sparks, camPunch, impactFrame, slowmo, ghost, ghostMesh, near, inCone, nearestFront, targets, fwd, handPos, hit, addFx, label };
   L.impactFrame = impactFrame;
+  L.battleUse = (slot, kit) => { const k = KITS[kit] || KITS[skin()], mv = slot === 'u' ? k.u : k[slot]; useMove(slot, kit); label(mv.n, k.col); };
 })();
