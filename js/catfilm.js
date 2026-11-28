@@ -33,11 +33,11 @@
     const sl = new T.SpotLight(0xfff0c0, 3, 40, 0.5, 0.5); sl.position.set(0, 0.7, 2); sl.target.position.set(0, 0, 12); g.add(sl); g.add(sl.target);
     return g;
   }
-  function sound(A, t0) {
+  function sound(A, t0, skip) {
     const out = A.createGain(); out.gain.value = 0.8; out.connect(A.destination);
     const nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const osc = (type, f, s, d, v, f2) => { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + s + d); g.gain.setValueAtTime(0.0001, t0 + s); g.gain.exponentialRampToValueAtTime(v, t0 + s + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d); o.connect(g); g.connect(out); o.start(t0 + s); o.stop(t0 + s + d + 0.05); };
-    const noise = (s, d, v, type, f, f2) => { const n = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain(); n.buffer = nb; fl.type = type; fl.frequency.setValueAtTime(f, t0 + s); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + s + d); g.gain.setValueAtTime(v, t0 + s); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t0 + s); n.stop(t0 + s + d); };
+    const osc = (type, f, s, d, v, f2) => { if (s < (skip || 0)) return; const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + s); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + s + d); g.gain.setValueAtTime(0.0001, t0 + s); g.gain.exponentialRampToValueAtTime(v, t0 + s + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d); o.connect(g); g.connect(out); o.start(t0 + s); o.stop(t0 + s + d + 0.05); };
+    const noise = (s, d, v, type, f, f2) => { if (s < (skip || 0)) return; const n = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain(); n.buffer = nb; fl.type = type; fl.frequency.setValueAtTime(f, t0 + s); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + s + d); g.gain.setValueAtTime(v, t0 + s); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d); n.connect(fl); fl.connect(g); g.connect(out); n.start(t0 + s); n.stop(t0 + s + d); };
     osc('sawtooth', 60, 0.5, 2.6, 0.12, 120); // Motor
     osc('sine', 700, 0.4, 0.25, 0.08, 900); osc('sine', 900, 0.75, 0.2, 0.06, 700); // Miau
     noise(2.6, 0.5, 0.35, 'bandpass', 3000, 2000); // Bremsen
@@ -78,8 +78,8 @@
     { const s = t0 + 20.8, n = A.createBufferSource(), fl = A.createBiquadFilter(), g = A.createGain(), o = A.createOscillator(), og = A.createGain(); n.buffer = nb; fl.type = 'highpass'; fl.frequency.setValueAtTime(200, s); fl.frequency.exponentialRampToValueAtTime(6000, s + 1.9); g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.22, s + 1.85); g.gain.exponentialRampToValueAtTime(0.0001, s + 1.95); n.connect(fl); fl.connect(g); g.connect(bus); n.start(s); n.stop(s + 2);
       o.type = 'sawtooth'; o.frequency.setValueAtTime(110, s); o.frequency.exponentialRampToValueAtTime(440, s + 1.9); og.gain.setValueAtTime(0.0001, s); og.gain.exponentialRampToValueAtTime(0.05, s + 1.85); og.gain.exponentialRampToValueAtTime(0.0001, s + 1.95); o.connect(og); og.connect(bus); o.start(s); o.stop(s + 2); }
   }
-  function play(done) {
-    const D = 30.5;
+  function play(done, opt) {
+    const START = (opt && opt.from) || 0, D = (opt && opt.to) || 30.5;
     const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;z-index:300;background:#000;cursor:pointer';
     wrap.innerHTML = '<div id="cfSay" style="position:absolute;left:50%;bottom:14%;transform:translateX(-50%);max-width:92vw;white-space:normal!important;font:900 clamp(20px,4vw,44px) Arial;color:#fff;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000,0 0 20px #3a8a3a;opacity:0;transition:opacity .5s;text-align:center;white-space:nowrap"></div><div style="position:absolute;right:14px;bottom:10px;color:#fff;opacity:.5;font:12px Arial">Tippen = überspringen</div><div id="cfFade" style="position:absolute;inset:0;background:#000;opacity:1;transition:opacity .8s;pointer-events:none"></div>';
     document.body.appendChild(wrap);
@@ -132,7 +132,7 @@
     const capeBase = cat.cape.geometry.attributes.position.array.slice();
     const waveCape = (t, amp) => { const p = cat.cape.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = capeBase[i * 3], y = capeBase[i * 3 + 1], k = (0.35 - y) / 0.7; p.setZ(i, Math.sin(t * 7 + y * 9 + x * 6) * amp * k + Math.sin(t * 3.1 + x * 4) * amp * 0.5 * k); } p.needsUpdate = true; cat.cape.geometry.computeVertexNormals(); };
     let shake = 0;
-    let A = null, out = null; try { L.initAudio && L.initAudio(); A = L.audio && L.audio.ctx; if (A) out = sound(A, A.currentTime + 0.05); } catch (e) { /* ohne Ton */ }
+    let A = null, out = null; try { L.initAudio && L.initAudio(); A = L.audio && L.audio.ctx; if (A) out = sound(A, A.currentTime + 0.05 - START, START); } catch (e) { /* ohne Ton */ }
     const say = wrap.querySelector('#cfSay'), fade = wrap.querySelector('#cfFade'); requestAnimationFrame(() => { fade.style.opacity = '0'; });
     const t0 = performance.now() / 1000; let ended = false, spoke = false, fly = null, treeSaid = false, sp1 = false, sp2 = false;
     const talk = (html, text) => { say.innerHTML = html; say.style.opacity = '1'; try { speechSynthesis.cancel(); const s = new SpeechSynthesisUtterance(text); s.lang = 'de-DE'; s.pitch = 1.4; s.rate = 1; speechSynthesis.speak(s); } catch (e) { /* egal */ } };
@@ -141,7 +141,8 @@
     wrap.addEventListener('pointerdown', end);
     function frame() {
       if (ended) return;
-      const t = performance.now() / 1000 - t0;
+      const t = performance.now() / 1000 - t0 + START;
+      if (START > 6 && !cat.cape.visible) { cat.cape.visible = cat.horns.visible = true; beam.visible = false;  if (START > 16 && !dim.visible) { dim.visible = true; worldObjs.forEach((o) => { o.visible = false; }); stars.visible = false; S.fog.color.set(0x0a0418); S.fog.near = 40; S.fog.far = 260; tlM.opacity = 0.9; } }
       S.background = sky.clone().lerp(sky2, ease((t - 4) / 2));
       if (t < 3.05) {
         // Masik läuft über die Straße, das Auto kommt
@@ -224,7 +225,7 @@
       }
       if (shake > 0) { shake = Math.max(0, shake - 0.03); cam.position.x += (Math.random() - 0.5) * shake * 0.6; cam.position.y += (Math.random() - 0.5) * shake * 0.6; }
       R.render(S, cam); if (L._cfSnap) L._cfSnap(t, R.domElement);
-      if (t > D && (!sp2 || !window.speechSynthesis || !speechSynthesis.speaking || t > D + 25)) { end(); return; }
+      if (t > D && (START > 0 || !sp2 || !window.speechSynthesis || !speechSynthesis.speaking || t > D + 25)) { end(); return; }
       requestAnimationFrame(frame);
     }
     frame();

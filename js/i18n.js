@@ -84,7 +84,8 @@
       tone('sine', 55, T(11.2), 0.004, 0.08, 1.5, 0.5, { to: 26, rev: false }); noise(T(11.2), 0.003, 0.03, 1.2, 0.3, 'lowpass', 1600, 100, 0.7);
     } catch (e) { /* ohne Ton */ }
   }
-  function intro(done) {
+  L.playIntro = (done, cut) => intro(done, cut);
+  function intro(done, cut) {
     const TAG = { de: 'Sie hören jedes Geräusch.', en: 'They hear every sound.', ro: 'Ei aud orice sunet.', bg: 'Те чуват всеки звук.', tr: 'Her sesi duyarlar.', ru: 'Они слышат каждый звук.' }[lang] || 'They hear every sound.';
     const v = document.createElement('div'); v.id = 'introV';
     v.innerHTML = '<canvas id="introC" style="position:absolute;inset:0;width:100%;height:100%"></canvas><div class="a" style="position:relative">MAXI D. STUDIO PRESENTS</div><div class="b" style="margin-top:28px;position:relative">VIKTORS APOKALYPSE</div><div class="c" style="position:relative">in the Sina Sina Multiverse</div><div class="d" style="position:relative;font:italic 600 clamp(13px,2.2vw,20px) Georgia,serif;letter-spacing:4px;color:#b8b0a0;opacity:0;transition:opacity 1.6s;margin-top:22px">' + TAG + '</div><small>tap to skip</small>';
@@ -116,7 +117,7 @@
     };
     draw();
     const end = () => { if (fin) return; fin = true; unmute(); try { if (L._introOut) L._introOut.gain.setTargetAtTime(0.0001, L.audio.ctx.currentTime, 0.5); } catch (e) { /* egal */ } v.style.transition = 'opacity .8s'; v.style.opacity = '0'; setTimeout(() => { v.remove(); done(); }, 800); };
-    setTimeout(end, 12600);
+    setTimeout(end, cut ? cut * 1000 : 12600);
     v.addEventListener('pointerdown', end);
   }
   function pick() {

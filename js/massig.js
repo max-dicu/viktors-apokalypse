@@ -65,6 +65,7 @@
     tint(true); setTimeout(() => tint(false), 8000);
     return true;
   };
+  L.clearMasikFx = () => { for (const r of rings) { L.scene.remove(r.m); r.m.geometry.dispose(); } rings.length = 0; freezeT = 0; frozen = []; try { tint(false); } catch (e) { /* egal */ } };
   let tintEl = null; function tint(on) { if (!tintEl) { tintEl = document.createElement('div'); tintEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:11;background:radial-gradient(circle,rgba(40,255,120,0) 40%,rgba(40,255,120,.22));transition:opacity .6s;opacity:0'; document.body.appendChild(tintEl); } tintEl.style.opacity = on ? '1' : '0'; }
   // Kein Schaden mit Masiks Schutz
   const ohp = L.hurtPlayer;

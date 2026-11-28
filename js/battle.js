@@ -185,6 +185,7 @@
     if (show) drawHud();
   };
   L.battleHit = (e, dmg, col) => hit(e, dmg, col || 0xffffff);
+  L.clearBattleFx = () => { for (const f of fxs) L.scene.remove(f.o); fxs.length = 0; slowT = 0; L.timeScale = 1; S.pose = null; comboN = 0; combo.style.opacity = '0'; lab.style.opacity = '0'; const c = cv(); if (c) c.style.filter = ''; };
   L.battleKits = KITS; L.battleA = A; L.battleFx = { ring, flashBall, sparks, camPunch, impactFrame, slowmo, ghost, ghostMesh, near, inCone, nearestFront, targets, fwd, handPos, hit, addFx, label };
   L.impactFrame = impactFrame;
 })();

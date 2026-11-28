@@ -33,7 +33,7 @@
     return out;
   }
 
-  const OPEN_UNTIL = new Date(2026, 10, 28, 14, 0, 0).getTime(); // nur bis heute 14 Uhr
+  const OPEN_UNTIL = new Date(2026, 10, 28, 23, 0, 0).getTime(); // nur bis heute 14 Uhr
   function start() {
     const keep = { char: L.save.char, gaunt: L.save.gauntlet };
     L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || (Date.now() < OPEN_UNTIL ? '125d0ys3kw3' : null) });
@@ -64,7 +64,8 @@
     const tp = (x, z, y) => { if (P.vehicle && L._leaveVehicle) L._leaveVehicle(true); P.vehicle = null; P.x = x; P.z = z; P.y = y || 0; P.vx = P.vz = P.vy = 0; P.flying = 0; P.air = false; };
     const sky = (time, w) => { L.env.time = time; if (L.setWeather) L.setWeather(w); L.env.wT = 999; L.env.rain = /regen|gewitter/.test(w) ? 1 : 0; };
     const fire = (slot, type) => { P.hot[slot] = { type, count: 1, mag: 1 }; P.sel = slot; P.fireCd = 0; try { L.weaponFire(P.hot[slot], L.ITEMS[type]); } catch (e) { /* egal */ } };
-    const mon = (k, x, z) => { try { return L._spawnMonster(k, x, z); } catch (e) { return null; } };
+    const spawned = []; const mon = (k, x, z) => { try { const m = L._spawnMonster(k, x, z); if (m) spawned.push(m); return m; } catch (e) { return null; } };
+    const cleanScene = () => { try { L.clearMasikFx && L.clearMasikFx(); L.clearBattleFx && L.clearBattleFx(); } catch (e) { /* egal */ } for (const m of spawned) { try { m.dead = true; if (m.rig && m.rig.root) { m.rig.root.visible = false; L.scene.remove(m.rig.root); } const i = L.ents.monsters.indexOf(m); if (i >= 0) L.ents.monsters.splice(i, 1); } catch (e) { /* egal */ } } spawned.length = 0; P.hot[2] = null; P.hot[3] = null; P.hot[4] = null; P.sel = -1; if (P.rig && P.rig.head) P.rig.head.visible = true; L.shake = 0; L.fovKick = 0; };
     const used = []; const meadow = (rad, seed) => { for (let k = 0; k < 1500; k++) { const a = (k + seed * 37) * 0.53, d = 450 + (k % 18) * 50, cx = Math.sin(a) * d, cz = Math.cos(a) * d; if (Math.abs(cx) > 1350 || Math.abs(cz) > 1350) continue; let ok = true; try { ok = !L.queryBoxes(cx, cz, rad).some((b) => b.h > 1.5) && !L.queryBoxes(cx, cz + 90, rad * 0.6).some((b) => b.h > 1.5); } catch (e) { ok = true; } if (ok && used.every((p) => Math.hypot(p[0] - cx, p[1] - cz) > 160)) { used.push([cx, cz]); return [cx, cz]; } } return [900, 900]; };
     const SP = {}; ['u', 'm', 'w', 'n', 'c', 'g', 'r', 'j', 'f', 'v', 'p', 'a', 'k', 'o'].forEach((k) => { SP[k] = meadow(k === 'w' ? 40 : 60, k.charCodeAt(0)); });
     const tpS = (k) => tp(SP[k][0], SP[k][1]);
@@ -92,16 +93,12 @@
     // ---------- Szenen ----------
     const omniXZ = () => (L.omni ? [L.omni.x, L.omni.z] : [SP.u[0], SP.u[1] + 70]);
     const SH = [
-      // Masik – Loki-Katze mit Zauberkreis
-      { d: 1.5, place() { tpS('m'); sky(21, 'klar'); }, cam(u) { const M = A0.massig; if (M) { M.g.position.y = 6 + Math.sin(u * 3) * 0.4; M.g.rotation.y = Math.sin(u) * 0.3; M.cape.rotation.x = 1.3 + Math.sin(u * 6) * 0.1; } A0.mring.rotation.z += 0.05; return { x: SP.m[0] + lerp(2, 1.2, u / 1.5), y: 9.5, z: SP.m[1] + lerp(10, 6, u / 1.5), lx: SP.m[0], ly: 8.5, lz: SP.m[1] }; } },
       // Viktor & Daniel rennen auf die Kamera zu
       { d: 1.3, place() { tpS('v'); sky(23.5, 'nebel'); P.camYaw = 0; }, spawn() { ['viktor', 'daniel', 'viktor', 'daniel', 'rollerviktor'].forEach((k, i) => mon(k, P.x + (i - 2) * 4, P.z + 20 + (i % 2) * 4)); }, cam(u) { return { x: P.x + 1, y: 1.2, z: P.z + 2 + u * 0.5, lx: P.x, ly: 1.8, lz: P.z + 20 }; } },
       // Infinity-Ultron gegen Infinity Colossus: Hand hoch
       { id: 'hand', d: 2.0, place() { tpS('u'); sky(19.5, 'klar'); }, cam(u) { const O = L.omni, H2 = O && O.hulk; const hx = H2 ? H2.x : P.x, hz = H2 ? H2.z : P.z, [ox, oz] = omniXZ(); const fx = ox - hx, fz = oz - hz, d = Math.hypot(fx, fz) || 1; return { x: hx - fx / d * 60 + fz / d * 85, y: 40, z: hz - fz / d * 60 - fx / d * 85, lx: (hx + ox) / 2, ly: 70, lz: (hz + oz) / 2 }; } },
       // The Strongest Battlegrounds: Faust-Kombo + Speed-Lines
       { d: 1.4, place() { tpS('g'); sky(14, 'klar'); P.camYaw = 0; P.sel = -1; }, spawn() { ['greifer', 'viktor', 'daniel'].forEach((k, i) => mon(k, P.x + (i - 1) * 4, P.z + 10 + i * 2)); setTimeout(() => { fire(3, 'kr_beben'); L.speedLines && L.speedLines(0.4); }, 120); setTimeout(() => { P.camYaw = 0; fire(0, 'kr_wurf'); L.speedLines && L.speedLines(0.5); }, 750); }, cam(u) { return { x: P.x + 5, y: 2.6, z: P.z - 3 + u * 2, lx: P.x, ly: 2, lz: P.z + 8 }; } },
-      // Krücken-Tornado
-      { d: 1.3, place() { tpS('j'); sky(17.5, 'gewitter'); }, spawn() { ['viktor', 'blockling', 'marsianer'].forEach((k, i) => mon(k, P.x + Math.sin(i * 2) * 6, P.z + Math.cos(i * 2) * 6)); setTimeout(() => fire(1, 'kr_tornado'), 60); }, cam(u) { return { x: P.x - 22, y: 9, z: P.z - 16, lx: P.x, ly: 10, lz: P.z }; } },
       // Himmel voller fliegender Walrösser, Zimtschnecken und Vögel
       { d: 1.3, place() { tpS('w'); sky(11, 'klar'); try { L.flyersHere && L.flyersHere(P.x, P.z); } catch (e) { /* egal */ } }, cam(u) { return { x: P.x, y: 3, z: P.z, lx: P.x + Math.sin(u * 0.4) * 60, ly: 70, lz: P.z + 80 }; } },
       // The Strongest Battlegrounds: Thor-Blitze + Koloss-Bodenschlag
@@ -132,8 +129,6 @@
       { d: 1.6, place() { tpS('c'); sky(12, 'klar'); }, spawn() { if (!A0.car) { A0.car = veh('sportwagen', SP.c[0] - 6, SP.c[1], 0); A0.joy = veh('joyort10', SP.c[0], SP.c[1], 0); A0.joy6 = veh('joyort6e', SP.c[0] + 6, SP.c[1], 0); } }, cam(u) { const z0 = SP.c[1]; if (A0.car) { A0.car.z = z0 + u * 30; A0.car.rig.root.position.set(A0.car.x, 0, A0.car.z); } if (A0.joy) { A0.joy.z = z0 + u * 24; const y = Math.max(0, (u - 0.4) * 9); A0.joy.rig.root.position.set(A0.joy.x, y, A0.joy.z); } if (A0.joy6) { const tpd = u > 0.8 ? 18 : 0; A0.joy6.z = z0 + u * 22 + tpd; A0.joy6.rig.root.position.set(A0.joy6.x, 0, A0.joy6.z); if (u > 0.8 && !this.tpd) { this.tpd = true; U.flash(0.5); } } return { x: SP.c[0] + 14, y: 4, z: z0 - 6 + u * 20, lx: SP.c[0], ly: 2, lz: z0 + 8 + u * 22 }; } },
       // BIG MAMA: Suplex auf Bernhard
       { id: 'iva', d: 2.4, place() { tp(SP.r[0], SP.r[1] + 200); sky(12, 'klar'); }, cam() { const V = L._iva && L._iva(); return V && V.cam && (V.cam.x || V.cam.y) ? V.cam : { x: P.x, y: 300, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; } },
-      // JOYOR-Crash
-      { d: 1.2, place() { tp(SP.f[0] - 3, SP.f[1] - 6); sky(16, 'klar'); }, spawn() { if (!A0.crash) A0.crash = veh('joyort10', SP.f[0], SP.f[1], 0); }, cam(u) { const v = A0.crash; if (v) { const k = Math.min(1, u / 0.45); v.x = SP.f[0]; v.z = SP.f[1] + k * 10; v.speed = 0; v.rig.root.visible = true; v.rig.root.position.set(v.x, k < 1 ? 0.2 : Math.sin(Math.min(1, (u - 0.45) * 2) * Math.PI) * 2, v.z); if (u > 0.45) { v.rig.root.rotation.set((u - 0.45) * 12, 0, (u - 0.45) * 6); if (!this.cr) { this.cr = true; L.shake = 1.5; U.flash(0.6); U.joy.textContent = 'JOYOR PREISLEISTUNG'; U.joy.classList.add('on'); for (let k2 = 0; k2 < 30; k2++) L.fx(L.pick(['#ffd040', '#ffffff', '#ff6020']), SP.f[0], 1, SP.f[1] + 10, 6, 12, { basic: true, size: 0.4, life: 0.7 }); L.snd.explosion && L.snd.explosion({ x: SP.f[0], y: 1, z: SP.f[1] + 10 }); } } } return { x: SP.f[0] + 3.5, y: 1.6, z: SP.f[1] + 4, lx: SP.f[0], ly: 0.7, lz: SP.f[1] + 8 }; }, end() { U.joy.classList.remove('on'); U.joy.textContent = ''; } },
       // Ich-Perspektive: Schnipp mit dem Ewigkeitshandschuh – die Welt zerbricht
       { id: 'snap', d: 1.4, place() { tpS('p'); sky(12, 'klar'); P.camYaw = 0; P.hot[4] = { type: 'ewigkeitshandschuh', count: 1, mag: 1 }; P.sel = 4; if (P.rig && P.rig.head) P.rig.head.visible = false; },
         spawn() { setTimeout(() => { try { L._gStone && L._gStone(6); P.fireCd = 0; L.weaponFire(P.hot[4], L.ITEMS.ewigkeitshandschuh); } catch (e) { /* egal */ } U.flash(1); L.shake = 3; for (let k = 0; k < 14; k++) setTimeout(() => { const a = Math.random() * 6.283, d = 40 + Math.random() * 200; L.fx(L.pick(['#ff6020', '#ffb030', '#ffffff']), P.x + Math.sin(a) * d, 10, P.z + Math.cos(a) * d, 40, 40, { basic: true, size: 4, life: 1.4 }); L.snd.explosion && L.snd.explosion({ x: P.x + Math.sin(a) * d, y: 5, z: P.z + Math.cos(a) * d }); }, k * 40); }, 700); },
@@ -143,16 +138,12 @@
       // POV vom Mond: die Erde zerbricht
       { d: 1.2, place() { tp(L.MOON.x - 260, L.MOON.z + 220); sky(22, 'klar'); }, spawn() { setTimeout(() => { try { const I = L._moonDbg && L._moonDbg.isl(); if (!I || !I.earth) return; const Ep = I.earth.position.clone(); I.earth.visible = false; if (I.atmo) I.atmo.visible = false; for (let k = 0; k < 20; k++) { const f = new T.Mesh(new T.DodecahedronGeometry(250 + Math.random() * 450), new T.MeshBasicMaterial({ color: k % 3 ? 0x2a6ac0 : 0x3a8a3a, fog: false })); f.position.copy(Ep); f.userData.v = new T.Vector3(L.rand(-1, 1), L.rand(-0.4, 1), L.rand(-1, 1)).multiplyScalar(2200); L.scene.add(f); props.push(f); A0.frags = (A0.frags || []).concat([f]); } U.flash(0.8); } catch (e) { /* egal */ } }, 250); },
         cam(u) { (A0.frags || []).forEach((f) => { f.position.addScaledVector(f.userData.v, 1 / 60); f.rotation.x += 0.05; }); return { x: P.x + 2, y: 1.7, z: P.z + 3, lx: P.x - 900, ly: 420, lz: P.z - 1100 }; } },
-      // Jupiter-Vorfall 2011
-      { d: 1.4, place() { try { L._jupShow && L._jupShow(8); } catch (e) { /* egal */ } }, cam(u) { return { x: P.x - 6, y: 3.5, z: P.z - 8 + u, lx: P.x + 4, ly: 2, lz: P.z + 8 }; } },
-      // Portal + Turm
-      { d: 1.2, place() { tp(L.TOWER.x + 30, L.TOWER.z + 30); sky(18.5, 'klar'); P.camYaw = Math.PI * 1.25; }, spawn() { try { L.suitPortalTo(L.ASGARD.x, L.ASGARD.z, 'Asgard'); } catch (e) { /* egal */ } }, cam(u) { return { x: L.TOWER.x + 70 - u * 10, y: 14 + u * 6, z: L.TOWER.z + 60, lx: L.TOWER.x + 10, ly: 30, lz: L.TOWER.z + 10 }; } }
     ];
     // Zeitplan
     // Reihenfolge: Szenen vor dem Smash so dehnen/stauchen, dass Hand (Kill + 2,75 s) und Smash (Kill + 21,3 s) genau passen
     const ix = (id) => SH.findIndex((q) => q.id === id);
     { const h = ix('hand'), sm = ix('smash'); let gap = 0; for (let i = h; i < sm; i++) gap += SH[i].d; const need = 18.15, flex = SH.slice(h + 1, sm).filter((q) => !q.id); const per = (need - gap) / Math.max(1, flex.length); flex.forEach((q) => { q.d = Math.max(0.8, q.d + per); }); }
-    const INTRO = 2.5; let tt = INTRO; SH.forEach((s) => { s.t = tt; tt += s.d; });
+    const INTRO = 0.2; let tt = INTRO; SH.forEach((s) => { s.t = tt; tt += s.d; });
     const OUTRO = tt, END = OUTRO + 3.8;
     // Ereignisse, die zeitlich passen müssen: Koloss-Hand (Kill + 2,7–5,5 s), Smash (Kill + 21,3 s), Suplex (IVA-Start + 17,2–20,5 s), Richard (Ruslan-Start + 11,2 s)
     const iHand = ix('hand'), iSmash = ix('smash'), iIva = ix('iva'), iRich = ix('rich');
@@ -173,7 +164,7 @@
       if (t < INTRO) return { x: SP.m[0], y: 300, z: SP.m[1], lx: SP.m[0], ly: 0, lz: SP.m[1] + 1 };
       if (t < OUTRO) {
         const i = SH.findIndex((s) => t >= s.t && t < s.t + s.d);
-        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; U.dipIt(); if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
+        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; cleanScene(); U.dipIt(); if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
         try { return SH[cur].cam(t - SH[cur].t); } catch (e) { return { x: P.x, y: 20, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; }
       }
       if (t < END) {
@@ -213,9 +204,10 @@
         U.intro.innerHTML = '<div id="t5a" style="font:600 clamp(14px,2.6vw,26px) Georgia,serif;letter-spacing:8px;color:#d8d0b8;opacity:0;transition:opacity .6s">MAXI D. STUDIO PRESENTS</div><div id="t5b" style="font:900 clamp(40px,9vw,110px) Impact,Arial Black;letter-spacing:4px;color:#e8e2cc;text-shadow:0 0 30px rgba(200,40,40,.6);opacity:0;transform:scale(1.25);transition:opacity .7s,transform 1.6s ease-out;margin-top:16px">VIKTORS APOKALYPSE</div>';
         setTimeout(() => { const a = U.intro.querySelector('#t5a'); if (a) a.style.opacity = 1; }, 50); setTimeout(() => { const a = U.intro.querySelector('#t5a'); if (a) a.style.opacity = 0; }, 1000); setTimeout(() => { const b = U.intro.querySelector('#t5b'); if (b) { b.style.opacity = 1; b.style.transform = 'scale(1)'; } }, 1100);
         const startMain = () => { try { L.initAudio && L.initAudio(); if (AC) out = music(AC, AC.currentTime + 0.05, E); } catch (e) { /* ohne Ton */ } t0 = performance.now() / 1000; ready = true; };
-        if (L.playCatFilm) { ready = false; U.dip.style.opacity = '1'; U.intro.style.visibility = 'hidden'; let started = false; const go2 = () => { if (started) return; started = true; U.intro.style.visibility = ''; startMain(); };
-          L.playCatFilm(go2); setTimeout(() => { const w = [...document.querySelectorAll('div')].find((d) => d.style.zIndex === '300' && d.querySelector('canvas')); if (w) w.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else go2(); }, 4600); }
-        else startMain();
+        ready = false; U.dip.style.opacity = '1'; U.intro.style.visibility = 'hidden'; let started = false;
+        const go2 = () => { if (started) return; started = true; U.intro.style.visibility = ''; startMain(); };
+        const masik = () => { if (L.playCatFilm) L.playCatFilm(go2, { from: 16.6, to: 23.8 }); else go2(); };
+        if (L.playIntro) { const iv0 = document.getElementById('introV'); if (iv0) iv0.remove(); L.playIntro(masik, 5.4); } else masik();
       };
     };
     setTimeout(step, 300);
