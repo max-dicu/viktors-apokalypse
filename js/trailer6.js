@@ -81,10 +81,10 @@
     A0.mring = new T.Mesh(new T.TorusGeometry(9, 0.25, 8, 64), new T.MeshBasicMaterial({ color: 0x60ff90, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false })); A0.mring.rotation.x = Math.PI / 2; A0.mring.position.set(SP.m[0], 0.3, SP.m[1]); L.scene.add(A0.mring); props.push(A0.mring);
     // Ewigkeitshandschuh für die Ich-Perspektive (Finger beweglich, Steine leuchten)
     A0.glove = (() => {
-      const g = new T.Group(), gold = new T.MeshStandardMaterial({ color: 0xe8b848, metalness: 0.95, roughness: 0.22, emissive: 0x3a2400, emissiveIntensity: 0.5 }), dk = new T.MeshStandardMaterial({ color: 0x8a6420, metalness: 0.9, roughness: 0.35 });
+      const g = new T.Group(), gold = new T.MeshStandardMaterial({ color: 0xf0c050, metalness: 0.45, roughness: 0.3, emissive: 0x6a4410, emissiveIntensity: 0.55 }), dk = new T.MeshStandardMaterial({ color: 0xb08030, metalness: 0.45, roughness: 0.4, emissive: 0x3a2408, emissiveIntensity: 0.5 });
       const bx = (w, h, d, x, y, z, m, par) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m || gold); o.position.set(x, y, z); (par || g).add(o); return o; };
       const cols = [0xff2a2a, 0xffd020, 0x2a7aff, 0x30e070, 0xa040ff, 0xff8a20], stones = [];
-      const stone = (c, r0, x, y, z, par) => { const s = new T.Mesh(new T.OctahedronGeometry(r0), new T.MeshBasicMaterial({ color: c })); s.scale.set(1, 1.25, 0.8); s.position.set(x, y, z); (par || g).add(s); const h = new T.Mesh(new T.SphereGeometry(r0 * 1.9, 10, 8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false })); h.position.copy(s.position); (par || g).add(h); stones.push(h); };
+      const stone = (c, r0, x, y, z, par) => { const s = new T.Mesh(new T.OctahedronGeometry(r0), new T.MeshBasicMaterial({ color: c })); s.scale.set(1, 1.25, 0.8); s.position.set(x, y, z); (par || g).add(s); const h = new T.Mesh(new T.SphereGeometry(r0 * 1.35, 10, 8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.25, blending: T.AdditiveBlending, depthWrite: false })); h.position.copy(s.position); (par || g).add(h); stones.push(h); };
       bx(0.13, 0.13, 0.055, 0, 0, 0); bx(0.12, 0.02, 0.06, 0, 0.045, 0.004, dk); bx(0.12, 0.02, 0.06, 0, -0.045, 0.004, dk);
       const cuff = new T.Mesh(new T.CylinderGeometry(0.075, 0.09, 0.3, 16), gold); cuff.position.set(0, -0.21, 0); g.add(cuff);
       for (let k = 0; k < 3; k++) { const rg = new T.Mesh(new T.TorusGeometry(0.08, 0.007, 6, 24), dk); rg.rotation.x = Math.PI / 2; rg.position.y = -0.1 - k * 0.06; g.add(rg); }
@@ -161,11 +161,11 @@
           const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, look, new T.Vector3(0, 1, 0)));
           const raise = sm(cl(u / 0.5)), pre = sm(cl((u - 0.5) / 0.35)), sn = cl((u - 0.9) / 0.07), after = cl((u - 1.0) / 0.4);
           const shake = 0;
-          G.g.position.copy(new T.Vector3(0.2 - 0.05 * raise, -0.55 + 0.37 * raise - after * 0.03, -0.72 + 0.08 * raise).applyQuaternion(q).add(pos));
-          G.g.quaternion.copy(q); G.g.rotateZ(0.35 - 0.22 * raise); G.g.rotateY(-0.25 * raise); G.g.rotateX(0.1);
-          G.fingers.forEach((f, i) => { const c = i === 1 ? -0.25 - 0.35 * pre - 1.0 * sn : i === 0 ? -0.2 - 0.35 * pre : -0.25 - 1.1 * pre; f[0].rotation.x = c; f[1].rotation.x = c * 0.9; f[2].rotation.x = c * 0.7; });
+          G.g.position.copy(new T.Vector3(0.22 - 0.18 * raise, -0.62 + 0.4 * raise - after * 0.02 - sn * 0.02, -0.56 + 0.02 * raise).applyQuaternion(q).add(pos)); G.g.scale.setScalar(1.3);
+          G.g.quaternion.copy(q); G.g.rotateZ(0.55 - 0.45 * raise); G.g.rotateX(-0.55 + 0.1 * pre); G.g.rotateY(-0.15);
+          G.fingers.forEach((f, i) => { const c = i === 1 ? -0.15 - 0.45 * pre - 1.1 * sn : i === 0 ? -0.1 - 0.15 * pre : -0.2 - 0.75 * pre; f[0].rotation.x = c; f[1].rotation.x = c * 0.9; f[2].rotation.x = c * 0.7; });
           G.th.rotation.z = 0.8 - 0.55 * pre + 0.25 * sn; G.th.rotation.x = -0.5 * pre; G.th2.rotation.z = -0.2 * pre;
-          const glow = Math.min(1, pre * 0.6 + sn) * (1 - after * 0.6); G.light.intensity = glow * 3; G.stones.forEach((s) => { s.material.opacity = 0.25 + glow * 0.6; s.scale.setScalar(0.7 + glow * 0.35); });
+          const glow = Math.min(1, pre * 0.6 + sn) * (1 - after * 0.6); G.light.intensity = glow * 3; G.stones.forEach((s) => { s.material.opacity = 0.15 + glow * 0.45; s.scale.setScalar(0.7 + glow * 0.35); });
           if (u >= 0.9 && !this.sn) { this.sn = u; try { L._gStone && L._gStone(6); } catch (e) { /* egal */ } U.flash(0.9); L.fovKick = 6;
             try { L.nz({ dur: 0.05, f: 4200, type: 'highpass', vol: 0.7 }); L.nz({ dur: 1.2, f: 200, fTo: 60, type: 'lowpass', vol: 0.5, delay: 0.05 }); } catch (e) { /* egal */ } }
           if (this.sn) { const k = (u - this.sn) / 1.0; (this.mons || []).forEach((m, i) => { if (!m.rig || !m.rig.root) return; const kk = k - i * 0.08; if (kk > 0 && kk < 1) { for (let n = 0; n < 3; n++) L.fx(L.pick(['#5a4a3a', '#7a6a58', '#3a3028', '#9a8a70']), m.x + (Math.random() - 0.5) * 1.2, 0.3 + Math.random() * 2 * (1 - kk), m.z + (Math.random() - 0.5) * 1.2, 1, 0.4, { vx: 2.5, vz: -1, up: 0.8, g: -0.1, size: 0.09, life: 1.6 }); m.rig.root.scale.y = Math.max(0.05, 1 - kk); m.calmT = 99; } if (kk >= 1) m.rig.root.visible = false; }); }
