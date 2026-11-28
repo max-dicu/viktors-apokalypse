@@ -33,7 +33,7 @@
     return out;
   }
 
-  const OPEN_UNTIL = new Date(2026, 10, 28, 23, 0, 0).getTime(); // nur bis heute 14 Uhr
+  const OPEN_UNTIL = new Date(2026, 10, 28, 23, 30, 0).getTime(); // nur bis heute 14 Uhr
   function start() {
     const keep = { char: L.save.char, gaunt: L.save.gauntlet };
     L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || (Date.now() < OPEN_UNTIL ? '125d0ys3kw3' : null) });
