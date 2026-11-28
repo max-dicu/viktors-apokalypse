@@ -112,9 +112,9 @@
     try { A0.trio = [prop(L.buildHuman(L.RICHARD_APP), SP.o[0], 0, SP.o[1], 1.2), prop(L.buildViktor('grey'), SP.o[0] - 3.2, 0, SP.o[1] + 0.6, 1), prop(L.buildDaniel(), SP.o[0] + 3.4, 0, SP.o[1] + 0.6, 1)]; A0.trio.forEach((r) => { if (r) r.rotation.y = Math.PI; }); } catch (e) { A0.trio = []; }
     // ---------- Szenen ----------
     const side = (cx, cy, cz, k, R, h, s, dir) => { k = Math.max(0, Math.min(1, k)); const o = (k - 0.5) * s * (dir || 1); return { x: cx + o, y: h, z: cz - R + k * 0.8, lx: cx + o * 0.25, ly: cy, lz: cz }; };
-    // durchgehender Gang: jede Szene startet mit ihrem Bildausschnitt und die Kamera läuft gleichmäßig geradeaus weiter
+    // jede Szene: Kamera gleitet gleichmäßig nach rechts (wie beim Richard-Viktor-Daniel-Clip)
     const NOWALK = /snap|iva|rich/;
-    const walk = (s, u) => { const c = s.cam(u); if (!c || NOWALK.test(s.id || '') || s.ownCam) return c; if (!s.c0) s.c0 = Object.assign({}, c); const b = s.c0; let dx = b.lx - b.x, dz = b.lz - b.z; const d = Math.hypot(dx, dz) || 1; const dist = Math.hypot(dx, b.ly - b.y, dz); const o = Math.max(1.8, Math.min(40, dist * 0.09)) * u; dx /= d; dz /= d; return { x: b.x + dx * o, y: b.y, z: b.z + dz * o, lx: b.lx + dx * o, ly: b.ly, lz: b.lz + dz * o }; };
+    const walk = (s, u) => { const c = s.cam(u); if (!c || NOWALK.test(s.id || '') || s.ownCam) return c; if (!s.c0) s.c0 = Object.assign({}, c); const b = s.c0; let dx = b.lx - b.x, dz = b.lz - b.z; const d = Math.hypot(dx, dz) || 1; const dist = Math.hypot(dx, b.ly - b.y, dz); const o = Math.max(1.5, Math.min(60, dist * 0.27)) * u; dx /= d; dz /= d; return { x: b.x - dz * o + dx * o * 0.5, y: b.y, z: b.z + dx * o + dz * o * 0.5, lx: b.lx, ly: b.ly, lz: b.lz }; }; // wie Richard/Viktor/Daniel: seitlich nach rechts, leicht nach vorn, Blick bleibt auf der Szene
     const omniXZ = () => (L.omni ? [L.omni.x, L.omni.z] : [SP.u[0], SP.u[1] + 70]);
     const SH = [
       // Viktor & Daniel rennen auf die Kamera zu
@@ -217,7 +217,7 @@
       if (t < END) {
         // Outro: aus der Stadt herauszoomen
         if (!U.out) { U.out = true; if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } tp(0, 60); sky(17.8, 'klar'); U.dipIt(); setTimeout(() => { U.intro.innerHTML = '<div style="font:900 clamp(34px,7vw,90px) Impact,Arial Black;letter-spacing:3px;color:#fff;text-shadow:0 0 30px rgba(200,40,40,.8),0 4px 0 #000">VIKTORS APOKALYPSE</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;margin-top:24px;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">Dieses und weitere Spiele</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">🔗 in der Bio</div>'; }, 900); }
-        const k = (t - OUTRO); return { x: -2, y: 1.8, z: 74 - k * 2.2, lx: -2, ly: 6, lz: 0 - k * 2.2 };
+        const k = (t - OUTRO); return { x: 3 - k * 2.2, y: 1.8, z: 74 - k * 1.1, lx: 0, ly: 6, lz: 0 };
       }
       finish(true); return null;
     };
