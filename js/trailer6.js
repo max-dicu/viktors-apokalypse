@@ -50,7 +50,7 @@
     const U = { wrap, css, dip: q('#t5Dip'), fl: q('#t5Fl'), intro: q('#t5In'), joy: q('#t5Joy'), prep: q('#t5Prep'), bar: q('#t5Bar') };
     let firstCut = true;
     U.dipIt = () => { if (!firstCut) return; firstCut = false; U.dip.style.transition = 'opacity .3s'; U.dip.style.opacity = '0'; }; // keine Schwarzblenden zwischen den Szenen
-    U.whip = () => { const c = L.renderer && L.renderer.domElement; if (!c) return; const ph = matchMedia('(pointer: coarse)').matches; c.style.transition = 'none'; c.style.filter = ph ? 'brightness(1.5)' : 'blur(6px) brightness(1.35)'; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'filter .17s ease-out'; c.style.filter = ''; setTimeout(() => { c.style.transition = ''; }, 200); })); };
+    U.whip = () => { const c = L.renderer && L.renderer.domElement; if (!c) return; const ph = matchMedia('(pointer: coarse)').matches; c.style.transition = 'none'; c.style.filter = ph ? 'brightness(1.25)' : 'blur(3px) brightness(1.15)'; requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'filter .12s ease-out'; c.style.filter = ''; setTimeout(() => { c.style.transition = ''; }, 200); })); };
     U.flash = (o) => { U.fl.style.transition = 'none'; U.fl.style.opacity = String(o || 1); requestAnimationFrame(() => { U.fl.style.transition = 'opacity .45s'; U.fl.style.opacity = '0'; }); };
     setTimeout(() => go(keep, U), 1500);
   }
@@ -112,6 +112,9 @@
     try { A0.trio = [prop(L.buildHuman(L.RICHARD_APP), SP.o[0], 0, SP.o[1], 1.2), prop(L.buildViktor('grey'), SP.o[0] - 3.2, 0, SP.o[1] + 0.6, 1), prop(L.buildDaniel(), SP.o[0] + 3.4, 0, SP.o[1] + 0.6, 1)]; A0.trio.forEach((r) => { if (r) r.rotation.y = Math.PI; }); } catch (e) { A0.trio = []; }
     // ---------- Szenen ----------
     const side = (cx, cy, cz, k, R, h, s, dir) => { k = Math.max(0, Math.min(1, k)); const o = (k - 0.5) * s * (dir || 1); return { x: cx + o, y: h, z: cz - R + k * 0.8, lx: cx + o * 0.25, ly: cy, lz: cz }; };
+    // durchgehender Gang: jede Szene startet mit ihrem Bildausschnitt und die Kamera läuft gleichmäßig geradeaus weiter
+    const NOWALK = /snap|iva|rich/;
+    const walk = (s, u) => { const c = s.cam(u); if (!c || NOWALK.test(s.id || '') || s.ownCam) return c; if (!s.c0) s.c0 = Object.assign({}, c); const b = s.c0; let dx = b.lx - b.x, dz = b.lz - b.z; const d = Math.hypot(dx, dz) || 1; const dist = Math.hypot(dx, b.ly - b.y, dz); const o = Math.max(1.8, Math.min(40, dist * 0.09)) * u; dx /= d; dz /= d; return { x: b.x + dx * o, y: b.y, z: b.z + dz * o, lx: b.lx + dx * o, ly: b.ly, lz: b.lz + dz * o }; };
     const omniXZ = () => (L.omni ? [L.omni.x, L.omni.z] : [SP.u[0], SP.u[1] + 70]);
     const SH = [
       // Viktor & Daniel rennen auf die Kamera zu
@@ -184,7 +187,7 @@
     { const H = SH.splice(ix('hand'), 1)[0]; let pos = ix('smash'), acc = 0; while (pos > 0 && acc + SH[pos - 1].d + H.d <= 18.6) { pos--; acc += SH[pos].d; } SH.splice(pos, 0, H); }
     { const h = ix('hand'), sm = ix('smash'); let gap = 0; for (let i = h; i < sm; i++) gap += SH[i].d; const need = 18.15, flex = SH.slice(h + 1, sm).filter((q) => !q.id); const per = (need - gap) / Math.max(1, flex.length); flex.forEach((q) => { q.d = Math.max(0.8, q.d + per); }); }
     // Weltwechsel (Märchenwelt, Mond, Dreamcore, Backrooms, Asgard): die ersten Bilder kurz verdecken, bis die Welt fertig aufgebaut ist
-    SH.forEach((q) => { q.dip = /fairyEnter|MOON|DIM|backEnter|ASGARD/.test(q.place.toString()); });
+    SH.forEach((q) => { q.ownCam = /ASGARD|veh[(]|backEnter/.test(q.place.toString() + (q.spawn ? q.spawn.toString() : "")); q.dip = /fairyEnter|MOON|DIM|backEnter|ASGARD/.test(q.place.toString()); });
     const INTRO = 0.2; let tt = INTRO; SH.forEach((s) => { s.t = tt; tt += s.d; });
     const OUTRO = tt, END = OUTRO + 3.8;
     // Ereignisse, die zeitlich passen müssen: Koloss-Hand (Kill + 2,7–5,5 s), Smash (Kill + 21,3 s), Suplex (IVA-Start + 17,2–20,5 s), Richard (Ruslan-Start + 11,2 s)
@@ -207,14 +210,14 @@
       if (t < INTRO) return { x: SP.m[0], y: 300, z: SP.m[1], lx: SP.m[0], ly: 0, lz: SP.m[1] + 1 };
       if (t < OUTRO) {
         const i = SH.findIndex((s) => t >= s.t && t < s.t + s.d);
-        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; cleanScene(); U.dipIt(); U.whip(); if (SH[i].dip) { U.dip.style.transition = 'none'; U.dip.style.opacity = '1'; clearTimeout(U.dipT); U.dipT = setTimeout(() => { U.dip.style.transition = 'opacity .22s'; U.dip.style.opacity = '0'; }, 320); } if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); SH[i].ax = P.x; SH[i].az = P.z; if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
+        if (i >= 0 && i !== cur) { if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } cur = i; SH[i].c0 = null; cleanScene(); U.dipIt(); U.whip(); if (SH[i].dip) { U.dip.style.transition = 'none'; U.dip.style.opacity = '1'; clearTimeout(U.dipT); U.dipT = setTimeout(() => { U.dip.style.transition = 'opacity .22s'; U.dip.style.opacity = '0'; }, 320); } if (i === 0) U.intro.innerHTML = ''; try { SH[i].place(); SH[i].ax = P.x; SH[i].az = P.z; if (SH[i].spawn) SH[i].spawn(); } catch (e) { /* egal */ } }
         if (cur >= 0 && SH[cur].ax !== undefined) { P.x = SH[cur].ax; P.z = SH[cur].az; P.vx = P.vz = 0; }
-        try { return SH[cur].cam(t - SH[cur].t); } catch (e) { return { x: P.x, y: 20, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; }
+        try { return walk(SH[cur], t - SH[cur].t); } catch (e) { return { x: P.x, y: 20, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; }
       }
       if (t < END) {
         // Outro: aus der Stadt herauszoomen
         if (!U.out) { U.out = true; if (cur >= 0 && SH[cur].end) { try { SH[cur].end(); } catch (e) { /* egal */ } } tp(0, 60); sky(17.8, 'klar'); U.dipIt(); setTimeout(() => { U.intro.innerHTML = '<div style="font:900 clamp(34px,7vw,90px) Impact,Arial Black;letter-spacing:3px;color:#fff;text-shadow:0 0 30px rgba(200,40,40,.8),0 4px 0 #000">VIKTORS APOKALYPSE</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;margin-top:24px;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">Dieses und weitere Spiele</div><div style="font:900 clamp(18px,3.4vw,40px) Arial;color:#fff;text-shadow:0 0 22px rgba(200,40,40,.6),0 3px 0 #000">🔗 in der Bio</div>'; }, 900); }
-        const k = Math.min(1, (t - OUTRO) / 3.8); return { x: -10 + k * 14, y: 1.8, z: 72, lx: -2 + k * 6, ly: 7, lz: 0 };
+        const k = (t - OUTRO); return { x: -2, y: 1.8, z: 74 - k * 2.2, lx: -2, ly: 6, lz: 0 - k * 2.2 };
       }
       finish(true); return null;
     };
