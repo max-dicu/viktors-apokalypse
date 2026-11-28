@@ -80,7 +80,7 @@
   }
   function play(done, opt) {
     const START = (opt && opt.from) || 0, D = (opt && opt.to) || 30.5;
-    const wrap = document.createElement('div'); wrap.style.cssText = 'position:fixed;inset:0;z-index:300;background:#000;cursor:pointer';
+    const wrap = document.createElement('div'); wrap.id = 'catFilm'; wrap.style.cssText = 'position:fixed;inset:0;z-index:' + (opt && opt.z || 300) + ';background:#000;cursor:pointer';
     wrap.innerHTML = '<div id="cfSay" style="position:absolute;left:50%;bottom:14%;transform:translateX(-50%);max-width:92vw;white-space:normal!important;font:900 clamp(20px,4vw,44px) Arial;color:#fff;-webkit-text-stroke:1px #000;text-shadow:0 3px 0 #000,0 0 20px #3a8a3a;opacity:0;transition:opacity .5s;text-align:center;white-space:nowrap"></div><div style="position:absolute;right:14px;bottom:10px;color:#fff;opacity:.5;font:12px Arial">Tippen = überspringen</div><div id="cfFade" style="position:absolute;inset:0;background:#000;opacity:1;transition:opacity .8s;pointer-events:none"></div>';
     document.body.appendChild(wrap);
     const R = new T.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; wrap.insertBefore(R.domElement, wrap.firstChild);

@@ -39,7 +39,7 @@
     L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || (Date.now() < OPEN_UNTIL ? '125d0ys3kw3' : null) });
     L._catBypass = true; document.getElementById('btnPlay').click(); L._catBypass = false;
     const css = document.createElement('style');
-    css.textContent = `body.trl5>*:not(#c):not(#trl5){visibility:hidden!important}#trl5{position:fixed;inset:0;z-index:500;pointer-events:none}
+    css.textContent = `body.trl5>*:not(#c):not(#trl5):not(#introV):not(#catFilm){visibility:hidden!important}#introV{z-index:700!important}#trl5{position:fixed;inset:0;z-index:500;pointer-events:none}
     #t5Dip{position:absolute;inset:0;background:#000;opacity:1}#t5Fl{position:absolute;inset:0;background:#fff;opacity:0}#t5In{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8e2cc;text-align:center}
     #t5Joy{position:absolute;left:0;right:0;top:38%;text-align:center;font:900 clamp(34px,8vw,96px) Impact,'Arial Black';color:#ffde20;-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000;transform:scale(.3) rotate(-6deg);opacity:0}
     #t5Joy.on{animation:t5p .3s cubic-bezier(.2,1.7,.4,1) forwards}@keyframes t5p{to{transform:scale(1) rotate(-6deg);opacity:1}}#t5Prep{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 22px Arial;background:#000;pointer-events:auto;cursor:pointer;text-align:center;gap:12px}`;
@@ -56,7 +56,7 @@
 
   function go(keep, U) {
     document.body.classList.add('trl5');
-    try { const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 900; L.renderer.setPixelRatio(phone ? 0.9 : Math.min(2, devicePixelRatio || 1)); if (phone) L.renderer.shadowMap.enabled = false; } catch (e) { /* egal */ }
+    try { const phone = matchMedia('(pointer: coarse)').matches || innerWidth < 900; L.renderer.setPixelRatio(phone ? 0.75 : Math.min(2, devicePixelRatio || 1)); if (phone) L.renderer.shadowMap.enabled = false; } catch (e) { /* egal */ }
     // Handy: weniger Grafiklast, damit nichts abstürzt oder ruckelt
     const phone = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || innerWidth < 900;
     if (phone) { try { L.renderer.setPixelRatio(Math.min(1, 0.85)); L.renderer.shadowMap.enabled = false; L.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => { m.needsUpdate = true; }); } }); } catch (e) { /* egal */ } }
@@ -206,7 +206,7 @@
         const startMain = () => { try { L.initAudio && L.initAudio(); if (AC) out = music(AC, AC.currentTime + 0.05, E); } catch (e) { /* ohne Ton */ } t0 = performance.now() / 1000; ready = true; };
         ready = false; U.dip.style.opacity = '1'; U.intro.style.visibility = 'hidden'; let started = false;
         const go2 = () => { if (started) return; started = true; U.intro.style.visibility = ''; startMain(); };
-        const masik = () => { if (L.playCatFilm) L.playCatFilm(go2, { from: 16.6, to: 23.8 }); else go2(); };
+        const masik = () => { if (L.playCatFilm) L.playCatFilm(go2, { from: 16.6, to: 23.8, z: 700 }); else go2(); };
         if (L.playIntro) { const iv0 = document.getElementById('introV'); if (iv0) iv0.remove(); L.playIntro(masik, 5.4); } else masik();
       };
     };
