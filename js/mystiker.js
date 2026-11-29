@@ -4,10 +4,10 @@
 (function () {
   const L = window.L, T = THREE, P = L.player;
   const ID = 'mystiker', PK = '25jot3jw39e';
-  const ok = (app) => !!(app && typeof app.hk === 'string' && L.hash53(app.hk) === PK);
+  const ok = (app) => !!(app && typeof app.hk === 'string' && L.keq(L.hash53(app.hk), PK));
   const oTok = L.heroToken, oChk = L.heroCheck;
-  L.heroToken = (id) => { if (id !== ID) return oTok ? oTok(id) : null; const k = L.save && L.save.heroKeys && L.save.heroKeys[ID]; return k && L.hash53(L.hash53(k)) === PK ? L.hash53(k) : null; };
-  L.heroCheck = (code) => (L.hash53(L.hash53(code)) === PK ? ID : oChk ? oChk(code) : null);
+  L.heroToken = (id) => { if (id !== ID) return oTok ? oTok(id) : null; const k = L.save && L.save.heroKeys && L.save.heroKeys[ID]; return k && L.keq(L.hash53(L.hash53(k)), PK) ? L.hash53(k) : null; };
+  L.heroCheck = (code) => (L.keq(L.hash53(L.hash53(code)), PK) ? ID : oChk ? oChk(code) : null);
   L.SKINS.push(['h_' + ID, '🔮 Der Mystiker']);
   const isMy = () => !!(P.rig && P.rig.mystiker);
   const LOOK = { name: 'Mystiker', koerper: 'mann', skin: '#e3b48f', hair: 'zurueck', hairColor: '#2a2420', eyes: '#3a6a8a', brows: 'normal', mouth: 'ernst', nose: 'normal', beard: 'kinnbart',

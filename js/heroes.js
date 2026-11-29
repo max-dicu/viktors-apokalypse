@@ -9,11 +9,11 @@
   const HK = { koloss: '1qyy18hg9g4', netz: '1btageg4jep', thor: '5l1a2rgjhh', loki: 'ny67xmzrrt', walross: 'u50gz5uakp' };
   const NAMES = { koloss: '💚 Der grüne Koloss', netz: '🕸️ Der Netzläufer', thor: '⚡ Thor', loki: '🐍 Loki', walross: '🦭 Walross' };
   const keyOf = (sp) => (typeof sp === 'string' && sp.startsWith('h_') ? sp.slice(2) : null);
-  L.heroToken = (id) => { const k = L.save && L.save.heroKeys && L.save.heroKeys[id]; return k && L.hash53(L.hash53(k)) === HK[id] ? L.hash53(k) : null; };
-  L.heroCheck = (code) => { for (const id in HK) if (L.hash53(L.hash53(code)) === HK[id]) return id; return null; };
+  L.heroToken = (id) => { const k = L.save && L.save.heroKeys && L.save.heroKeys[id]; return k && L.keq(L.hash53(L.hash53(k)), HK[id]) ? L.hash53(k) : null; };
+  L.heroCheck = (code) => { for (const id in HK) if (L.keq(L.hash53(L.hash53(code)), HK[id])) return id; return null; };
   L.heroUnlock = (id, code) => { L.save.heroKeys = L.save.heroKeys || {}; L.save.heroKeys[id] = code; L.persist(); };
   for (const id in NAMES) L.SKINS.push(['h_' + id, NAMES[id]]);
-  const heroOk = (app, id) => !!(app && typeof app.hk === 'string' && L.hash53(app.hk) === HK[id]);
+  const heroOk = (app, id) => !!(app && typeof app.hk === 'string' && L.keq(L.hash53(app.hk), HK[id]));
   L.heroId = () => { const id = P.rig && P.rig.app && keyOf(P.rig.app.special); return id && L.heroToken(id) ? id : null; };
 
   // ---------- Werte ----------

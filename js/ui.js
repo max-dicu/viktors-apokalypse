@@ -668,7 +668,7 @@
     nameD.appendChild(inp); box.appendChild(nameD);
     { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = '<label>⭐ Exklusive Skins</label>';
       const ch = document.createElement('div'); ch.className = 'choices';
-      for (const [k, nm] of L.SKINS) { if (k === 'waechter' && !L.waechterToken()) continue; if (k === 'titan' && !L.titanToken()) continue; if (k === 'baer' && !L.baerToken()) continue; if (k.startsWith('h_') && !(L.heroToken && L.heroToken(k.slice(2)))) continue; const b = document.createElement('button'); b.textContent = nm; if ((charApp.special || '') === k) b.classList.add('sel'); b.onclick = () => { charApp.special = k; renderCharOpts(); rebuildPreview(); }; ch.appendChild(b); }
+      for (const [k, nm] of L.SKINS) { if (k === 'waechter' && !L.waechterToken()) continue; if (k === 'titan' && !L.titanToken()) continue; if (k === 'baer' && !L.baerToken()) continue; if (k.startsWith('x_') && !(L.advOwns && L.advOwns(k))) continue; if (k.startsWith('h_') && !(L.heroToken && L.heroToken(k.slice(2)))) continue; const b = document.createElement('button'); b.textContent = nm; if ((charApp.special || '') === k) b.classList.add('sel'); b.onclick = () => { charApp.special = k; renderCharOpts(); rebuildPreview(); }; ch.appendChild(b); }
       d.appendChild(ch); box.appendChild(d);
       // Geheimcode für exklusive Skins
       const cd = document.createElement('div'); cd.className = 'opt'; cd.innerHTML = '<label>🔑 Geheimcode</label>';

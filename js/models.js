@@ -287,10 +287,12 @@
   // Exklusive Skins: Der Wächter, Viktor, Daniel, Richard
   L.GUARD_APP = { name: 'Der Wächter', skin: '#c98e65', hair: 'kurz', hairColor: '#1a1a1a', top: 'anzug', topColor: '#1a1a24', pants: 'anzughose', pantsColor: '#1a1a24', shoeType: 'stiefel', shoes: '#1a1a1a', build: 'muskuloes', height: 'gross', glasses: 'skibrille', glassesColor: '#2a2a3a', hat: 'keine', beard: 'kein', mouth: 'ernst', brows: 'boese' };
   // Titan-Rüstung (eigener Entwurf, nur mit Code)
+  L.ADVK = {"1lyhs3egh7x":"ns5cmbnea8","2eua4u5pmd3":"1b1u9rqzapu","1qyy18hg9g4":"6cboj95pl6","1btageg4jep":"23kj1r3t40","5l1a2rgjhh":"sce0utiwx","ny67xmzrrt":"14lo2z870cl","u50gz5uakp":"90ifr7ik6h","1emktb9fuah":"nwdwdus4tm","25jot3jw39e":"290q9mnxk1b"}; // Adventskalender: zweiter gültiger Code je Code-Skin
+  L.keq = (h, K) => h === K || (!!L.ADVK[K] && h === L.ADVK[K]);
   const TK = '1lyhs3egh7x';
-  L.titanOk = (app) => !!(app && typeof app.tk === 'string' && L.hash53(app.tk) === TK);
-  L.titanToken = () => { const k = L.save && L.save.titanKey; return k && L.hash53(L.hash53(k)) === TK ? L.hash53(k) : null; };
-  L.titanCheck = (code) => L.hash53(L.hash53(code)) === TK;
+  L.titanOk = (app) => !!(app && typeof app.tk === 'string' && L.keq(L.hash53(app.tk), TK));
+  L.titanToken = () => { const k = L.save && L.save.titanKey; return k && L.keq(L.hash53(L.hash53(k)), TK) ? L.hash53(k) : null; };
+  L.titanCheck = (code) => L.keq(L.hash53(L.hash53(code)), TK);
   function buildTitan(app) {
     const r = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, { name: app.name, build: 'muskuloes', height: 'gross', hair: 'glatze', top: 'jacke', topColor: '#a0121a', pants: 'cargo', pantsColor: '#a0121a', shoeType: 'stiefel', shoes: '#a0121a', skin: '#a0121a' }));
     // rot-gold: rote glänzende Platten, goldenes Gesicht, goldene Oberarme/Oberschenkel, leuchtender Brust-Kern
@@ -359,9 +361,9 @@
   L.waechterToken = () => { const k = L.save && L.save.skinKey; return k && L.hash53(L.hash53(k)) === WK ? L.hash53(k) : null; };
   // Bär: nur mit Code
   const BK = '2eua4u5pmd3';
-  L.baerOk = (app) => !!(app && typeof app.bk === 'string' && L.hash53(app.bk) === BK);
-  L.baerToken = () => { const k = L.save && L.save.baerKey; return k && L.hash53(L.hash53(k)) === BK ? L.hash53(k) : null; };
-  L.baerCheck = (code) => L.hash53(L.hash53(code)) === BK;
+  L.baerOk = (app) => !!(app && typeof app.bk === 'string' && L.keq(L.hash53(app.bk), BK));
+  L.baerToken = () => { const k = L.save && L.save.baerKey; return k && L.keq(L.hash53(L.hash53(k)), BK) ? L.hash53(k) : null; };
+  L.baerCheck = (code) => L.keq(L.hash53(L.hash53(code)), BK);
   function buildSpecial(app, force) {
     const sp = app.special;
     if (sp === 'baer') return (force || L.baerOk(app)) ? buildBear(app) : L.buildHuman(Object.assign({}, app, { special: '' }));
