@@ -106,6 +106,7 @@
     baer: K('Tatzenhieb', 'flurry', 'Kuschel-Rolle', 'charge', 'Bärenbrüllen', 'cone', 0xff9ad0, 'punch', 'charge', 'roar'),
     viktor: K('Kriech-Biss', 'charge', 'Zombie-Schrei', 'cone', 'Horde', 'clones', 0x9aff60, 'charge', 'roar', 'roar'),
     daniel: K('Knüppel-Hagel', 'flurry', 'Polizei-Rammbock', 'charge', 'Großeinsatz', 'sky', 0x6090ff, 'punch', 'charge', 'raise'),
+    h_mystiker: K('Runenkreis', 'spin', 'Feuerpeitsche', 'beam', 'Mystischer Bann', 'sky', 0xff9a30, 'cast', 'throw', 'raise'),
     richard: K('Schrot-Salve', 'cone', 'Muskel-Ansturm', 'charge', 'Richards Zorn', 'slam', 0xffa040, 'cast', 'charge', 'slam'),
   };
   const skin = () => { let s = (P.rig && P.rig.app && P.rig.app.special) || (L.save && L.save.char && L.save.char.special) || ''; return KITS[s] ? s : ''; };

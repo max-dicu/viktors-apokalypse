@@ -33,10 +33,9 @@
     return out;
   }
 
-  const OPEN_UNTIL = new Date(2026, 10, 29, 23, 59, 0).getTime(); // bis Sonntag 23:59
   function start() {
     const keep = { char: L.save.char, gaunt: L.save.gauntlet };
-    L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || (Date.now() < OPEN_UNTIL ? '125d0ys3kw3' : null) });
+    L.save.char = Object.assign({}, L.DEFAULT_CHAR, { special: 'h_marlon', hk: L.heroToken('marlon') || '125d0ys3kw3' });
     L._catBypass = true; document.getElementById('btnPlay').click(); L._catBypass = false;
     const css = document.createElement('style');
     css.textContent = `body.trl5>*:not(#c):not(#trl5):not(#introV):not(#catFilm){visibility:hidden!important}#introV{z-index:700!important}#introV small{display:none!important}#catFilm>div[style*="right:14px"]{display:none!important}#trl5{position:fixed;inset:0;z-index:500;pointer-events:none}
@@ -259,12 +258,19 @@
     };
     setTimeout(step, 300);
   }
+  // Easter Egg: eigenes kleines Menü „🎬 Trailer“ ganz unten im Hauptmenü (wie „Namen ändern“)
+  function openMenu() {
+    let d = document.getElementById('trlScr'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'trlScr';
+    d.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(8,8,14,.96);color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div style="max-width:420px;width:100%;background:#16151f;border:1px solid #2c2a3a;border-radius:14px;padding:18px;text-align:center"><h2 style="margin:4px 0 6px;font-size:22px">🎬 Trailer</h2><div style="opacity:.7;font-size:13px;margin-bottom:16px">Der TikTok-Trailer von Viktors Apokalypse (ca. 1 Minute). Esc = abbrechen.</div><button id="trlPlay" style="padding:12px 18px;border-radius:10px;border:0;background:#e8c040;font-weight:800;font-size:16px;cursor:pointer;width:100%">▶ Trailer abspielen</button><button id="trlBack" style="margin-top:10px;padding:9px 14px;border-radius:10px;border:0;background:#444;color:#fff;font-weight:700;cursor:pointer;width:100%">Zurück</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('#trlBack').onclick = () => d.remove();
+    d.querySelector('#trlPlay').onclick = () => { d.remove(); start(); };
+  }
   function addBtn() {
-    const c = document.getElementById('btnPlay'); if (!c || document.getElementById('btnTrailer6')) return;
-    if (Date.now() > OPEN_UNTIL) return;
-    const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnTrailer6'; b.textContent = '🎬 TikTok-Trailer ansehen'; b.style.cssText = 'background:linear-gradient(90deg,#ff2a6a,#25f4ee);color:#000;font-weight:900';
-    b.onclick = () => { if (Date.now() > OPEN_UNTIL) { b.remove(); return; } start(); };
-    c.before(b);
+    const c = document.getElementById('btnHelp'); if (!c || document.getElementById('btnTrlMenu')) return;
+    const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnTrlMenu'; b.textContent = '🎬 Trailer'; b.onclick = openMenu; c.after(b);
   }
   L.playTrailer6 = start;
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(addBtn, 1300)); else setTimeout(addBtn, 1300);
