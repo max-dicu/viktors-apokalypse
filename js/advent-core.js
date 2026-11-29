@@ -69,6 +69,8 @@
 .adv-chip:hover{background:var(--adv-acc2);color:#000}
 .adv-chip.eq{background:var(--adv-acc);color:#000;border-color:var(--adv-acc)}
 .adv-note{font-size:14px;opacity:.7;margin-top:8px}
+.adv-code{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.adv-code input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--adv-acc2);background:rgba(0,0,0,.5);color:var(--adv-text);text-transform:uppercase;min-width:0;flex:1 1 160px}
+.adv-chip .adv-pr{opacity:.85;font-weight:800;margin-left:4px}.adv-chip.no{opacity:.55}
 .adv-modal{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);opacity:0;pointer-events:none;transition:opacity .3s;padding:16px}
 .adv-modal.on{opacity:1;pointer-events:auto}
 .adv-card{position:relative;width:min(420px,100%);border-radius:24px;padding:28px 22px 22px;text-align:center;background:var(--adv-card);border:3px solid var(--adv-acc);box-shadow:0 0 60px var(--adv-acc);transform:scale(.4) rotate(-8deg);transition:transform .6s cubic-bezier(.2,1.6,.4,1);overflow:hidden}
@@ -214,7 +216,8 @@
         <div class="adv-top"><button class="adv-x" title="Schließen">✕</button><div class="adv-coins"></div><button class="adv-snd" title="Ton">🔊</button></div>
         <div class="adv-head"><h1 class="adv-title"></h1><div class="adv-sub"></div><div class="adv-cd"></div></div>
         <div class="adv-grid"></div>
-        <div class="adv-inv"><h3></h3><div class="adv-chips"></div><div class="adv-note"></div></div>
+        <div class="adv-inv"><h3></h3><div class="adv-chips adv-own"></div><div class="adv-note"></div><div class="adv-code" hidden><input maxlength="24" placeholder="Geheimcode eingeben"><button class="adv-chip">🔑 Einlösen</button></div></div>
+        <div class="adv-inv adv-shop" hidden><h3></h3><div class="adv-chips adv-shopl"></div></div>
         <div class="adv-modal"><div class="adv-card"><div class="adv-rays"></div><div class="adv-big"></div><div class="adv-badge"></div><div class="adv-name"></div><div class="adv-desc"></div><div class="adv-btns"></div></div></div>
         <div class="adv-toast"></div>`;
       document.body.appendChild(root);
@@ -225,6 +228,8 @@
       const sb = root.querySelector('.adv-snd'); sb.textContent = soundOn ? '🔊' : '🔇';
       sb.onclick = () => { soundOn = !soundOn; ls.set(key + '-snd', soundOn ? '1' : '0'); sb.textContent = soundOn ? '🔊' : '🔇'; music(soundOn); };
       modal.addEventListener('click', e => { if (e.target === modal) hideModal(); });
+      if (cfg.redeem) { const cb = root.querySelector('.adv-code'); cb.hidden = false; const inp = cb.querySelector('input'); const go = () => { const v = inp.value.trim().toUpperCase(); if (!v) return; const res = cfg.redeem(v); if (res === 'have') { say('✔ Den Skin hast du schon!'); } else if (res) { inp.value = ''; showItem(res, true, true); } else { SND.lock(); say('❌ Falscher Code'); } }; cb.querySelector('button').onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); }
+      if (cfg.shop) { const sh = root.querySelector('.adv-shop'); sh.hidden = false; sh.querySelector('h3').textContent = cfg.shopTitle || '🛒 Skin-Shop'; }
     }
     function coinsTxt() { return (cfg.coinIcon || '🪙') + ' ' + (cfg.getCoins ? cfg.getCoins() : 0); }
     function render() {
@@ -243,8 +248,9 @@
         grid.appendChild(b);
       });
       // Inventar
-      const chips = root.querySelector('.adv-chips'); chips.innerHTML = '';
-      const skins = cfg.rewards.filter((r, i) => r.t === 'skin' && st.opened.includes(i + 1));
+      const chips = root.querySelector('.adv-own'); chips.innerHTML = '';
+      const skins = cfg.ownedList ? cfg.ownedList() : cfg.rewards.filter((r, i) => r.t === 'skin' && st.opened.includes(i + 1));
+      if (cfg.shop) { const sl = root.querySelector('.adv-shopl'); sl.innerHTML = ''; for (const it of cfg.shop) { const own = cfg.owns && cfg.owns(it.id), eq = cfg.equipped && cfg.equipped() === it.id, coins = cfg.getCoins ? cfg.getCoins() : 0; const c = document.createElement('button'); c.className = 'adv-chip' + (eq ? ' eq' : '') + (!own && coins < it.price ? ' no' : ''); c.innerHTML = `<span>${it.icon}</span>${esc(it.name)}<span class="adv-pr">${own ? (eq ? '✔ aktiv' : '✔') : (cfg.coinIcon || '🪙') + ' ' + it.price}</span>`; c.onclick = () => { if (own) { if (cfg.equip) { cfg.equip(it.id); SND.click(); say('✔ ' + it.name + (cfg.equipText || ' ist jetzt aktiv!')); render(); } return; } if (coins < it.price) { SND.lock(); say(`❌ Du brauchst ${it.price} ${cfg.coinName || 'Münzen'} (du hast ${coins}).`); return; } if (cfg.buy && cfg.buy(it.id)) { SND.coin(); burst(innerWidth / 2, innerHeight * .8, 60); say('🛒 ' + it.name + ' gekauft!'); if (cfg.equip) cfg.equip(it.id); render(); } }; sl.appendChild(c); } }
       root.querySelector('.adv-note').textContent = skins.length ? (cfg.invNote || 'Antippen zum Anziehen.') : (cfg.invEmpty || 'Noch keine Skins – öffne Türchen, um exklusive Skins und Code-Skins zu bekommen!');
       for (const r of skins) { const c = document.createElement('button'); c.className = 'adv-chip' + (cfg.equipped && cfg.equipped() === r.id ? ' eq' : ''); c.innerHTML = `<span>${r.icon}</span>${esc(r.name)}`; c.onclick = () => { if (cfg.equip) { cfg.equip(r.id); SND.click(); say('✔ ' + r.name + (cfg.equipText || ' ist jetzt aktiv!')); render(); } }; chips.appendChild(c); }
     }
@@ -264,8 +270,9 @@
       setTimeout(() => showReward(n, true), 750);
       updLaunchers();
     }
-    function showReward(n, fresh) {
-      const r = cfg.rewards[n - 1], card = modal.querySelector('.adv-card');
+    function showReward(n, fresh) { showItem(cfg.rewards[n - 1], fresh, n === 24); }
+    function showItem(r, fresh, isBig) {
+      const card = modal.querySelector('.adv-card');
       card.querySelector('.adv-big').textContent = r.icon || (r.t === 'coins' ? (cfg.coinIcon || '🪙') : '🎁');
       const bd = card.querySelector('.adv-badge');
       if (r.t === 'coins') { bd.className = 'adv-badge'; bd.textContent = (cfg.coinName || 'MÜNZEN').toUpperCase(); card.querySelector('.adv-name').textContent = '+' + r.n + ' ' + (cfg.coinName || 'Münzen'); card.querySelector('.adv-desc').textContent = r.desc || cfg.coinDesc || 'Wurde deinem Konto gutgeschrieben.'; }
@@ -274,9 +281,9 @@
       const mk = (txt, alt, fn) => { const b = document.createElement('button'); b.className = 'adv-btn' + (alt ? ' alt' : ''); b.textContent = txt; b.onclick = fn; bt.appendChild(b); return b; };
       if (r.t === 'skin' && cfg.equip) mk(cfg.equipBtn || '👕 Jetzt anziehen', false, () => { cfg.equip(r.id); SND.click(); hideModal(); say('✔ ' + r.name + (cfg.equipText || ' ist jetzt aktiv!')); render(); });
       mk(fresh ? (r.t === 'coins' ? 'Einsammeln!' : 'Juhu!') : 'Schließen', r.t === 'skin' && !!cfg.equip, () => { hideModal(); if (fresh && r.t === 'coins') flyCoins(); });
-      card.querySelector('.adv-big').style.fontSize = n === 24 ? '120px' : '';
+      card.querySelector('.adv-big').style.fontSize = isBig ? '120px' : '';
       modal.classList.add('on');
-      if (fresh) { SND.win(n === 24 || r.kind === 'code' || r.kind === 'exklusiv'); burst(innerWidth / 2, innerHeight / 2 - 60, n === 24 ? 220 : 110, true); }
+      if (fresh) { SND.win(isBig || r.kind === 'code' || r.kind === 'exklusiv'); burst(innerWidth / 2, innerHeight / 2 - 60, isBig ? 220 : 110, true); }
       render();
     }
     function hideModal() { modal.classList.remove('on'); }
