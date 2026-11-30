@@ -786,6 +786,13 @@
     }
     // Oberkörper-Aktionen (rechter Arm = arms[0] hat die Hand)
     const ra = arms[0], la = arms[1];
+    // Schusswaffen logisch halten: Lauf nach vorne (nicht hängend wie ein Schwert), lange Waffen mit beiden Händen
+    { const ht = r.heldType, hd = ht && L.ITEMS && L.ITEMS[ht];
+      if (hd && hd.slot === 'waffe' && (hd.range || 0) >= 30 && !hd.hero && !hd.gauntlet && !hd.admin && m !== 'crawl' && !s.aim && !(s.swing !== undefined && s.swing >= 0) && !s.eat) {
+        const two = /gewehr|schrot|sniper|raketen|armbrust|flinte|mg|minigun|bazooka|laser/.test(ht);
+        ra.arm.rotation.set(m === 'run' ? -0.35 : -0.55, 0, 0.05); ra.elbow.rotation.x = two ? -1.2 : -1.05;
+        if (two) { la.arm.rotation.set(m === 'run' ? -0.75 : -0.95, 0, -0.55); la.elbow.rotation.x = -1.05; }
+      } }
     if (s.aim) {
       ra.arm.rotation.set(-Math.PI / 2 - (s.pitch || 0), 0, 0); ra.elbow.rotation.x = 0;
       la.arm.rotation.set(-1.35 - (s.pitch || 0), 0, -0.55); la.elbow.rotation.x = -0.5;

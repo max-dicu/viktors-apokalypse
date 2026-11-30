@@ -516,7 +516,7 @@
         ringFx(P.x, y + 2, P.z, S.col, 50, 1);
         L.msg('🟡 Geist-Stein: ' + n + (CFG.geistArt === 'ruhig' ? ' vergessen dich' : ' kämpfen jetzt für dich') + ' (' + dur + ' s). Spieler laufen dorthin, wo du hinschaust.', 3000); break;
       }
-      case 'snap': {
+      case 'snap': snapCine(() => {
         const all = (L.ents.monsters || []).filter((m) => !m.dead && L.worldOf && L.worldOf(m.x, m.z) === L.worldOf(P.x, P.z));
         const half = all.filter(() => Math.random() < 0.5);
         if (L.backFade) { L.backFade.style.background = '#ffffff'; L.backFade.style.opacity = '0.9'; setTimeout(() => { L.backFade.style.opacity = '0'; }, 250); }
@@ -524,12 +524,54 @@
         half.forEach((m, k) => setTimeout(() => { if (m.dead) return; for (let j = 0; j < 4; j++) L.fx('#6a5a4a', m.x + L.rand(-0.5, 0.5), 0.5 + j * 0.5, m.z + L.rand(-0.5, 0.5), 3, 2, { size: 0.3, life: 2, g: -1 }); dmg(m, 1e9); }, 600 + k * 40));
         { let nb = 0; for (const e of (L._targets ? L._targets() : [])) { if (e.dead || MK()[e.kind] || e.kind === 'npc' || isRemote(e)) continue; if (L.worldOf && L.worldOf(e.x, e.z) !== L.worldOf(P.x, P.z)) continue; dmg(e, 15000); nb++; } shock(P.x, y + 2, P.z, 0xffffff, 120, 1.4); flashScr('#ffffff', 0.9);
         L.banner('✨ SCHNIPP', half.length + ' Monster zerfallen zu Staub' + (nb ? ' – und ' + nb + ' Boss(e) schwer getroffen!' : '.')); }
-        break;
-      }
+      }); break;
+      
     }
     L.makeNoise(P.x, P.z, 60, P);
     return true;
   };
+  function fpGlove() {
+      const g = new T.Group(), gold = new T.MeshStandardMaterial({ color: 0xf0c050, metalness: 0.45, roughness: 0.3, emissive: 0x6a4410, emissiveIntensity: 0.55 }), dk = new T.MeshStandardMaterial({ color: 0xb08030, metalness: 0.45, roughness: 0.4, emissive: 0x3a2408, emissiveIntensity: 0.5 });
+      const bx = (w, h, d, x, y, z, m, par) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m || gold); o.position.set(x, y, z); (par || g).add(o); return o; };
+      const cols = [0xff2a2a, 0xffd020, 0x2a7aff, 0x30e070, 0xa040ff, 0xff8a20], stones = [];
+      const stone = (c, r0, x, y, z, par) => { const s = new T.Mesh(new T.OctahedronGeometry(r0), new T.MeshBasicMaterial({ color: c })); s.scale.set(1, 1.25, 0.8); s.position.set(x, y, z); (par || g).add(s); const h = new T.Mesh(new T.SphereGeometry(r0 * 1.35, 10, 8), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.25, blending: T.AdditiveBlending, depthWrite: false })); h.position.copy(s.position); (par || g).add(h); stones.push(h); };
+      bx(0.13, 0.13, 0.055, 0, 0, 0); bx(0.12, 0.02, 0.06, 0, 0.045, 0.004, dk); bx(0.12, 0.02, 0.06, 0, -0.045, 0.004, dk);
+      const cuff = new T.Mesh(new T.CylinderGeometry(0.075, 0.09, 0.3, 16), gold); cuff.position.set(0, -0.21, 0); g.add(cuff);
+      for (let k = 0; k < 3; k++) { const rg = new T.Mesh(new T.TorusGeometry(0.08, 0.007, 6, 24), dk); rg.rotation.x = Math.PI / 2; rg.position.y = -0.1 - k * 0.06; g.add(rg); }
+      stone(cols[5], 0.026, 0, -0.005, 0.034);
+      const fingers = [];
+      for (let i = 0; i < 4; i++) { const p = new T.Group(); p.position.set(-0.045 + i * 0.03, 0.066, 0); g.add(p); bx(0.026, 0.05, 0.032, 0, 0.025, 0, i % 2 ? gold : gold, p); stone(cols[i], 0.012, 0, 0.022, 0.019, p); const p2 = new T.Group(); p2.position.y = 0.05; p.add(p2); bx(0.024, 0.04, 0.03, 0, 0.02, 0, dk, p2); const p3 = new T.Group(); p3.position.y = 0.04; p2.add(p3); bx(0.022, 0.032, 0.028, 0, 0.016, 0, gold, p3); fingers.push([p, p2, p3]); }
+      const th = new T.Group(); th.position.set(-0.066, -0.012, 0.004); g.add(th); bx(0.03, 0.058, 0.034, 0, 0.029, 0, gold, th); stone(cols[4], 0.012, 0, 0.03, 0.02, th); const th2 = new T.Group(); th2.position.y = 0.058; th.add(th2); bx(0.027, 0.042, 0.03, 0, 0.021, 0, dk, th2);
+      const light = new T.PointLight(0xffc860, 0, 2.5); light.position.set(0, 0.05, 0.12); g.add(light);
+      g.visible = false; g.traverse((o) => { o.frustumCulled = false; }); L.scene.add(g);
+      return { g, fingers, th, th2, stones, light };
+  }
+  // Ich-Perspektive beim Schnipp: Handschuh hebt sich, Finger schnippen, dann zerfallen die Gegner (wie im Trailer)
+  let GL = null, snapRun = false;
+  function snapCine(after) {
+    if (snapRun) return; snapRun = true;
+    if (!GL) GL = fpGlove();
+    const G = GL, cl = (v) => Math.max(0, Math.min(1, v)), sm = (v) => v * v * (3 - 2 * v), D = 2.0;
+    let fired = false;
+    const finish = () => { if (P.rig) P.rig.root.visible = true; G.g.visible = false; G.light.intensity = 0; snapRun = false; if (!fired) { fired = true; after(); } };
+    G.g.visible = true;
+    L.startCine('✨ SCHNIPP', D, (t) => {
+      const u = t / D;
+      if (u >= 1) { finish(); return null; }
+      if (P.rig) P.rig.root.visible = false;
+      const yaw = P.camYaw || 0, pos = new T.Vector3(P.x, (P.y || 0) + 1.65, P.z), look = new T.Vector3(P.x + Math.sin(yaw) * 12, (P.y || 0) + 1.5, P.z + Math.cos(yaw) * 12);
+      const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos, look, new T.Vector3(0, 1, 0)));
+      const uu = u * 1.45, raise = sm(cl(uu / 0.5)), pre = sm(cl((uu - 0.5) / 0.35)), sn = cl((uu - 0.9) / 0.07), aft = cl((uu - 1.0) / 0.4);
+      G.g.position.copy(new T.Vector3(0.22 - 0.18 * raise, -0.62 + 0.4 * raise - aft * 0.02 - sn * 0.02, -0.56 + 0.02 * raise).applyQuaternion(q).add(pos)); G.g.scale.setScalar(1.3);
+      G.g.quaternion.copy(q); G.g.rotateZ(0.55 - 0.45 * raise); G.g.rotateX(-0.55 + 0.1 * pre); G.g.rotateY(-0.15);
+      G.fingers.forEach((f, i) => { const c = i === 1 ? -0.15 - 0.45 * pre - 1.1 * sn : i === 0 ? -0.1 - 0.15 * pre : -0.2 - 0.75 * pre; if (f[0]) f[0].rotation.x = c; if (f[1]) f[1].rotation.x = c * 0.9; if (f[2]) f[2].rotation.x = c * 0.7; });
+      G.th.rotation.z = 0.8 - 0.55 * pre + 0.25 * sn; G.th.rotation.x = -0.5 * pre; G.th2.rotation.z = -0.2 * pre;
+      const glow = Math.min(1, pre * 0.6 + sn) * (1 - aft * 0.6); G.light.intensity = glow * 3; G.stones.forEach((st) => { if (st.material) st.material.opacity = 0.15 + glow * 0.45; st.scale.setScalar(0.7 + glow * 0.35); });
+      if (sn > 0 && !fired) { fired = true; try { L.nz({ dur: 0.05, f: 4200, type: 'highpass', vol: 0.7 }); L.nz({ dur: 1.2, f: 200, fTo: 60, type: 'lowpass', vol: 0.5, delay: 0.05 }); } catch (e) { /* egal */ } after(); }
+      return { x: pos.x, y: pos.y, z: pos.z, lx: look.x, ly: look.y, lz: look.z };
+    });
+    setTimeout(() => { if (snapRun) finish(); }, D * 1000 + 600);
+  }
   const oapa = L.afterPlayerAnim;
   L.afterPlayerAnim = function (r, dt) {
     if (oapa) oapa(r, dt);

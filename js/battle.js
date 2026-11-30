@@ -44,6 +44,21 @@
     sparks(p, col, 9, 1.1); ring(p, col, 2.4, 0.25); dmgNum(e.x, y + 0.6, e.z, dmg, '#' + new T.Color(col).getHexString());
     if (L.MK && L.MK[e.kind]) { if (launch) e.launchT = launch; if (push) { const a = Math.atan2(e.x - (fromX == null ? P.x : fromX), e.z - (fromZ == null ? P.z : fromZ)); e.x += Math.sin(a) * push; e.z += Math.cos(a) * push; } e.stunT = Math.max(e.stunT || 0, 0.6); e.trailT = 0.5; }
     countHit(1);
+    // Finisher: tödlicher Treffer → lange Zeitlupe, Impact-Frame, Schockwelle, „K.O.“
+    if (e.dead || (e.hp !== undefined && e.hp <= 0)) finisher(p, col);
+    else if (comboN > 0 && comboN % 4 === 0) { slowmo(0.22, 0.35); impactFrame(40); camPunch(6, 0.25); }
+  }
+  // Speed-Lines während der Zeitlupe
+  const lines = document.createElement('div'); lines.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:35;opacity:0;transition:opacity .12s;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.0) 0deg 4deg,rgba(255,255,255,.22) 4deg 4.6deg);-webkit-mask:radial-gradient(circle,transparent 32%,#000 70%);mask:radial-gradient(circle,transparent 32%,#000 70%)'; document.body.appendChild(lines);
+  const ko = document.createElement('div'); ko.style.cssText = 'position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(2);font:900 78px Impact,Arial Black;color:#fff;-webkit-text-stroke:4px #000;text-shadow:0 6px 0 #000;pointer-events:none;z-index:41;opacity:0'; ko.textContent = 'K.O.'; document.body.appendChild(ko);
+  let finT = 0;
+  function finisher(p, col) {
+    if (finT > 0) return; finT = 1.2;
+    slowmo(0.9, 0.12); impactFrame(90); camPunch(18, 0.7);
+    ring(p, 0xffffff, 6, 0.6); ring(new T.Vector3(p.x, 0.15, p.z), col, 9, 0.8, true); flashBall(p, 0xffffff, 2.2, 0.35); sparks(p, col, 24, 2.2);
+    for (let k = 0; k < 14; k++) L.fx('#9a8a70', p.x + (Math.random() - 0.5) * 3, 0.3, p.z + (Math.random() - 0.5) * 3, 2, 4, { size: 0.45, life: 1.2, g: 1 });
+    ko.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(3) rotate(-10deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-4deg)', offset: 0.25 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.1)' }], { duration: 1100 });
+    try { L.nz && L.nz({ dur: 0.6, f: 120, type: 'lowpass', vol: 0.8 }); } catch (x) { /* egal */ }
   }
   const inCone = (e, r, cos) => { const f = fwd(), dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz); return d < r + (e.bigR || 0) && (d < 1 || (dx * f.x + dz * f.z) / d > cos); };
   const near = (x, z, r) => targets().filter((e) => Math.hypot(e.x - x, e.z - z) < r + (e.bigR || 0));
@@ -176,6 +191,7 @@
   L.updateBattle = function (dt) {
     const real = dt / (L.timeScale || 1);
     if (slowT > 0) { slowT -= real; if (slowT <= 0) L.timeScale = 1; }
+    finT -= real; lines.style.opacity = (L.timeScale || 1) < 0.9 ? '1' : '0';
     S.cd.s1 = Math.max(0, S.cd.s1 - real); S.cd.s2 = Math.max(0, S.cd.s2 - real);
     if (S.pose) { S.poseT += real; if (S.poseT >= S.poseD) { S.pose = null; if (P.rig && P.rig.body) P.rig.body.rotation.y = 0; } }
     for (let i = fxs.length - 1; i >= 0; i--) { const f = fxs[i]; f.t += real; const k = Math.min(1, f.t / f.life); try { f.upd && f.upd(f.o, k, real); } catch (e) { /* egal */ } if (k >= 1) { L.scene.remove(f.o); fxs.splice(i, 1); } }

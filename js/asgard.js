@@ -114,7 +114,50 @@
     const spire = new T.Mesh(L.GEO.cone, gold); spire.scale.set(5, 60, 5); spire.position.y = 58 + 30; pal.add(spire);
     for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, r = 26, h = 26 + (k % 3) * 9; const tw = new T.Mesh(L.GEO.cylB, gold); tw.scale.set(2.2, h, 2.2); tw.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); pal.add(tw); const tp = new T.Mesh(L.GEO.cone, goldD); tp.scale.set(2.8, 12, 2.8); tp.position.set(Math.sin(a) * r, h + 6, Math.cos(a) * r); pal.add(tp); }
     const doorP = new T.Mesh(L.GEO.boxB, glowM(0xffe8a0, 0.9)); const pd = at(CD - 30); doorP.scale.set(8, 11, 0.4); doorP.position.set(pd.x, TOP, pd.z); doorP.rotation.y = YAW; g.add(doorP);
-    solid(C.x, C.z, 22, 60);
+    // --- Thronsaal im Palast: das untere Rund ist hohl und begehbar ---
+    {
+      const r0 = 30, h0 = 14, gap = 0.34, thD = Math.atan2(-UX, -UZ);
+      const bot = pal.children[0];
+      bot.geometry.dispose(); bot.geometry = new T.CylinderGeometry(r0 * 0.92, r0, h0, 48, 1, true, thD + gap / 2, Math.PI * 2 - gap);
+      bot.material = white.clone(); bot.material.side = T.DoubleSide;
+      const ceil = new T.Mesh(new T.CircleGeometry(r0 * 0.92, 48), new T.MeshStandardMaterial({ color: 0xe8d8b0, metalness: 0.3, roughness: 0.6, side: T.DoubleSide })); ceil.rotation.x = Math.PI / 2; ceil.position.set(C.x, TOP + h0 - 0.1, C.z); g.add(ceil);
+      const fl = new T.Mesh(new T.CircleGeometry(r0 * 0.9, 48), new T.MeshStandardMaterial({ color: 0xd8c8a0, metalness: 0.35, roughness: 0.4 })); fl.rotation.x = -Math.PI / 2; fl.position.set(C.x, TOP + 0.03, C.z); g.add(fl);
+      // Wände (Kollision) als Ring, Lücke an der Tür; darüber massiv
+      for (let k = 0; k < 64; k++) { const th = k / 64 * Math.PI * 2; let dth = Math.atan2(Math.sin(th - thD), Math.cos(th - thD)); if (Math.abs(dth) < gap / 2 + 0.04) continue; const x = C.x + Math.sin(th) * (r0 - 1.2), z = C.z + Math.cos(th) * (r0 - 1.2); boxes.push(L.addBoxY(x - 1.6, z - 1.6, x + 1.6, z + 1.6, TOP - 1, TOP + h0, 'building')); }
+      boxes.push(L.addBoxY(C.x - 22, C.z - 22, C.x + 22, C.z + 22, TOP + h0, TOP + 60, 'building'));
+      const inA = (d, s2) => ({ x: C.x + (-UX) * d + VX * (s2 || 0), z: C.z + (-UZ) * d + VZ * (s2 || 0) });
+      const P3 = (geo, mat, sx, sy, sz, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.y = ry || 0; m.castShadow = true; g.add(m); return m; };
+      const red = new T.MeshStandardMaterial({ color: 0x8a1a1a, roughness: 0.9 }), wood = new T.MeshStandardMaterial({ color: 0x6a4424, roughness: 0.85 }), dark = new T.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.9 }), iron = new T.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.8, roughness: 0.35 });
+      // roter Teppich von der Tür zum Thron
+      const carpet = new T.Mesh(new T.PlaneGeometry(5, 46), red); carpet.rotation.x = -Math.PI / 2; carpet.rotation.z = -YAW; carpet.position.set(C.x, TOP + 0.06, C.z); g.add(carpet);
+      // Thron auf Podest (gegenüber der Tür)
+      const tp = inA(-19); P3(L.GEO.cylB, goldD, 7, 1.4, 7, tp.x, TOP, tp.z);
+      const tr = inA(-21.5); P3(L.GEO.box, gold, 3.4, 2.2, 2.6, tr.x, TOP + 2.5, tr.z, YAW); P3(L.GEO.box, gold, 3.6, 7, 0.6, inA(-22.6).x, TOP + 5, inA(-22.6).z, YAW);
+      for (const sd of [-1, 1]) { const ar = inA(-21.5, sd * 1.9); P3(L.GEO.box, goldD, 0.5, 1.6, 2.4, ar.x, TOP + 3, ar.z, YAW); const rv = inA(-22.4, sd * 2.6); P3(L.GEO.box, new T.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 }), 0.5, 0.6, 0.9, rv.x, TOP + 8.8, rv.z, YAW); }
+      boxes.push(L.addBoxY(tp.x - 3, tp.z - 3, tp.x + 3, tp.z + 3, TOP - 1, TOP + 1.4, 'prop'));
+      // Säulen
+      for (let k = 0; k < 10; k++) { const th = k / 10 * Math.PI * 2 + 0.31, x = C.x + Math.sin(th) * 19, z = C.z + Math.cos(th) * 19; if (Math.hypot(x - inA(14).x, z - inA(14).z) < 6) continue; P3(L.GEO.cylB, white, 1.2, h0, 1.2, x, TOP, z); P3(L.GEO.cylB, goldD, 1.5, 0.6, 1.5, x, TOP, z); P3(L.GEO.cylB, goldD, 1.5, 0.6, 1.5, x, TOP + h0 - 0.6, z); boxes.push(L.addBoxY(x - 1.1, z - 1.1, x + 1.1, z + 1.1, TOP - 1, TOP + h0, 'prop')); }
+      // Festtafeln mit Bänken, Methfässer, Trinkhörner
+      for (const sd of [-1, 1]) {
+        const c0 = inA(2, sd * 9);
+        P3(L.GEO.box, wood, 3, 0.25, 18, c0.x, TOP + 1.05, c0.z, YAW); for (const e of [-1, 1]) for (const l of [-7, 7]) { const lg = inA(2 + l, sd * 9 + e * 1.2); P3(L.GEO.box, dark, 0.3, 1, 0.3, lg.x, TOP + 0.5, lg.z, YAW); }
+        for (const e of [-1, 1]) { const b = inA(2, sd * 9 + e * 2.3); P3(L.GEO.box, wood, 0.8, 0.55, 17, b.x, TOP + 0.3, b.z, YAW); }
+        boxes.push(L.addBoxY(c0.x - 3, c0.z - 3, c0.x + 3, c0.z + 3, TOP - 1, TOP + 1.1, 'prop'));
+        for (let k = 0; k < 6; k++) { const p = inA(-5 + k * 2.8, sd * 9 + (k % 2 ? 0.6 : -0.6)); P3(L.GEO.cone, gold, 0.18, 0.45, 0.18, p.x, TOP + 1.45, p.z); P3(L.GEO.sph, new T.MeshStandardMaterial({ color: 0xc0302a }), 0.22, 0.22, 0.22, inA(-4 + k * 2.8, sd * 9).x, TOP + 1.35, inA(-4 + k * 2.8, sd * 9).z); }
+        for (let k = 0; k < 3; k++) { const p = inA(12 + k * 2.2, sd * 17); P3(L.GEO.cylB, wood, 1.1, 1.8, 1.1, p.x, TOP, p.z); P3(L.GEO.cylB, iron, 1.15, 0.15, 1.15, p.x, TOP + 0.4, p.z); P3(L.GEO.cylB, iron, 1.15, 0.15, 1.15, p.x, TOP + 1.4, p.z); }
+        // Waffenständer mit Hämmern und Speeren
+        const wr = inA(-12, sd * 18); P3(L.GEO.box, dark, 0.4, 3, 5, wr.x, TOP + 1.5, wr.z, YAW);
+        for (let k = 0; k < 4; k++) { const p = inA(-12, sd * 18 - sd * 0.5 + (k - 1.5) * 0); const sp = inA(-14 + k * 1.3, sd * 17.6); P3(L.GEO.box, iron, 0.1, 3.4, 0.1, sp.x, TOP + 1.7, sp.z); P3(L.GEO.cone, iron, 0.2, 0.6, 0.2, sp.x, TOP + 3.6, sp.z); }
+        // Banner an der Wand
+        for (let k = 0; k < 3; k++) { const th = thD + sd * (0.9 + k * 0.7), x = C.x + Math.sin(th) * (r0 * 0.9 - 0.6), z = C.z + Math.cos(th) * (r0 * 0.9 - 0.6); const bn = P3(L.GEO.box, k % 2 ? red : new T.MeshStandardMaterial({ color: 0x1a3a8a, roughness: 0.9 }), 3, 7, 0.15, x, TOP + 7, z, th); const st = P3(L.GEO.box, gold, 3.4, 0.25, 0.25, x, TOP + 10.6, z, th); }
+      }
+      // Feuerschalen + warmes Licht
+      const fires = [];
+      for (const d of [8, -8]) for (const sd of [-1, 1]) { const p = inA(d, sd * 4.5); P3(L.GEO.cylB, goldD, 0.3, 1.6, 0.3, p.x, TOP, p.z); const bowl = new T.Mesh(new T.CylinderGeometry(0.9, 0.4, 0.5, 12), goldD); bowl.position.set(p.x, TOP + 1.8, p.z); g.add(bowl); const fl2 = new T.Mesh(L.GEO.cone, glowM(0xff9a30, 0.9)); fl2.scale.set(0.6, 1.4, 0.6); fl2.position.set(p.x, TOP + 2.6, p.z); g.add(fl2); fires.push(fl2); }
+      const lamp = new T.PointLight(0xffc880, 1.4, 60); lamp.position.set(C.x, TOP + 9, C.z); g.add(lamp);
+      L._asgFires = fires;
+      const sg = new T.Mesh(new T.PlaneGeometry(12, 2), new T.MeshBasicMaterial({ map: L.textTex('⚡ THRONSAAL VON ASGARD', 768, 128, '#3a2400', '#ffe08a', 'bold 64px Arial'), transparent: true, side: T.DoubleSide })); const sp2 = inA(31.2); sg.position.set(sp2.x, TOP + 12, sp2.z); sg.rotation.y = YAW + Math.PI; g.add(sg);
+    }
     const towers = [];
     for (let k = 0, tries = 0; k < 34 && tries < 600; tries++) {
       const a = R() * 6.283, r = 60 + R() * (CR - 85), x = C.x + Math.sin(a) * r, z = C.z + Math.cos(a) * r;
@@ -358,6 +401,7 @@
   L.crateInteract = function () { if (!nearHeimdall()) return oci ? oci() : false; openPick(); return true; };
   let talkT = 0;
   L.updateAsgard = function (dt) {
+    if (L._asgFires) { const t = performance.now() / 1000; L._asgFires.forEach((f, i) => { f.scale.y = 1.2 + Math.sin(t * 9 + i * 1.7) * 0.3; }); }
     if (!cleared) clearIslandPath();
     const nearC = Math.abs(P.x - C.x) < 3500 && Math.abs(P.z - C.z) < 3500;
     if (!built && nearC) built = build();
