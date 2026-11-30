@@ -412,7 +412,12 @@
     return { x: 260, z: -420 };
   }
   let WS = { x: 1e9, z: 1e9, x1: 1e9, x2: 1e9, z1: 1e9, z2: 1e9 };
-  L.inWorkshop = (x, z) => x > WS.x1 + 0.3 && x < WS.x2 - 0.3 && z > WS.z1 + 0.3 && z < WS.z2 + 1.5;
+  const inBox = (B, x, z) => x > B.x1 + 0.3 && x < B.x2 - 0.3 && z > B.z1 + 0.3 && z < B.z2 + 1.5;
+  L.GARAGES = []; // Garagen auf Inseln und in Dimensionen
+  L.inWorkshop = (x, z) => inBox(WS, x, z) || L.GARAGES.some((B) => inBox(B, x, z));
+  // kein Gras in Werkstatt und Garagen
+  L.noGrass = (x, z) => (x > WS.x1 - 1 && x < WS.x2 + 1 && z > WS.z1 - 1 && z < WS.z2 + 3) || L.GARAGES.some((B) => x > B.x1 - 1 && x < B.x2 + 1 && z > B.z1 - 1 && z < B.z2 + 3);
+  const curGarage = () => L.GARAGES.find((B) => inBox(B, P.x, P.z)) || null;
   L.bigThreat = () => !!((L.boss && !L.boss.dead) || L.wboss || L.frenzy);
   L.wsSafe = (x, z) => L.inWorkshop(x, z) && !L.bigThreat();
   L.wsKeepOut = function (e) {
@@ -422,7 +427,41 @@
   };
   // erst nach dem Bau der Welt aufstellen (main.js baut die Welt)
   const origBuild = L.buildWorld;
-  L.buildWorld = function (scene) { origBuild(scene); setupWorkshop(); };
+  L.buildWorld = function (scene) { origBuild(scene); setupWorkshop(); try { buildRemoteGarages(); } catch (e) { /* Garagen optional */ } };
+  // Auf jeder Insel und in jeder Dimension eine Garage (nicht in Dreamcore, Backrooms oder hinter Asgards Brücke)
+  function buildRemoteGarages() {
+    for (const I of L.ISL || []) {
+      if (!I || !I.r || I.x === undefined || /dream|back/i.test(I.id || '')) continue;
+      let spot = null;
+      for (let k = 0; k < 90 && !spot; k++) {
+        const a = k * 0.69 + 2.4, d = I.r * (0.3 + 0.3 * ((k % 6) / 6)), x = Math.round(I.x + Math.sin(a) * d), z = Math.round(I.z + Math.cos(a) * d);
+        let ok = true;
+        for (let dx = -10; dx <= 10 && ok; dx += 2.5) for (let dz = -8; dz <= 11 && ok; dz += 2.5) {
+          if (L.queryBoxes(x + dx, z + dz, 1.4).length || L.waterDepth(x + dx, z + dz) > -0.2 || (L.mountainH && L.mountainH(x + dx, z + dz) > 0.25)) ok = false;
+        }
+        if (ok) spot = { x, z };
+      }
+      if (spot) buildHut(spot.x, spot.z, I);
+    }
+  }
+  function buildHut(x, z, I) {
+    const W = 16, D = 12, H = 5, th = 0.35;
+    const G0 = { x, z, x1: x - W / 2, x2: x + W / 2, z1: z - D / 2, z2: z + D / 2, pad: { x, z: z + 0.5 }, name: I.name };
+    L.GARAGES.push(G0);
+    const g = new T.Group(); L.scene.add(g);
+    const B = (c, sx, sy, sz, px, py, pz, o) => part(G().box, c, sx, sy, sz, px, py, pz, g, o);
+    B('#4a4d52', W, 0.12, D + 2, x, 0.06, z + 1);
+    B('#5a5f66', W, H, th, x, H / 2, G0.z1); L.addBox(G0.x1, G0.z1 - th / 2, G0.x2, G0.z1 + th / 2, H, 'building');
+    for (const sd of [-1, 1]) { const wx = sd > 0 ? G0.x2 : G0.x1; B('#5a5f66', th, H, D, wx, H / 2, z); L.addBox(wx - th / 2, G0.z1, wx + th / 2, G0.z2, H, 'building'); }
+    for (const sd of [-1, 1]) { const cx = x + sd * (W / 2 - 2); B('#5a5f66', 4, H, th, cx, H / 2, G0.z2); L.addBox(cx - 2, G0.z2 - th / 2, cx + 2, G0.z2 + th / 2, H, 'building'); }
+    B('#2a2d33', W + 0.6, 0.3, D + 0.6, x, H + 0.15, z);
+    B('#e8c020', W + 0.1, 0.22, 0.05, x, 2, G0.z2 + 0.2, { noShadow: true });
+    const sign = new T.Mesh(new T.PlaneGeometry(8, 1.3), new T.MeshBasicMaterial({ map: L.textTex('🅿️ GARAGE', 640, 104, '#0c0f0c', '#39ff14', 'bold 70px Arial'), fog: false }));
+    sign.position.set(x, H + 0.9, G0.z2 + 0.25); g.add(sign);
+    const pad = new T.Mesh(new T.RingGeometry(3.1, 3.5, 40), new T.MeshBasicMaterial({ color: 0x39ff14, transparent: true, opacity: 0.8, fog: false })); pad.rotation.x = -Math.PI / 2; pad.position.set(x, 0.14, z + 0.5); g.add(pad);
+    B('#39ff14', W - 3, 0.06, 0.12, x, H - 0.4, z, { basic: true, noShadow: true });
+    if (L.POIS) L.POIS.push({ id: 'garage_' + (I.id || L.GARAGES.length), name: 'Garage', x, z, r: 9, icon: '🅿️', sub: true });
+  }
   function setupWorkshop() {
   const spot = findSpot();
   WS = L.WORKSHOP = { x: spot.x, z: spot.z, w: WW, d: WD, x1: spot.x - WW / 2, x2: spot.x + WW / 2, z1: spot.z - WD / 2, z2: spot.z + WD / 2 };
@@ -542,8 +581,9 @@
     const R = L.round; R.garageOut = R.garageOut || {};
     if (alive(R.garageOut[i])) return; // steht noch heil herum
     if (R.garageOut[i]) despawn(R.garageOut[i]); // das kaputte Wrack verschwindet
-    for (const o of L.ents.vehicles) if (!o.occupied && Math.hypot(o.x - WS.x, o.z - (WS.z + 1)) < 4) { o.x += 6; o.rig.root.position.x = o.x; }
-    L._g.spawnVehicle({ type: g.type, x: WS.x, z: WS.z + 1, yaw: Math.PI, cust: g.cust });
+    const Gc = curGarage(), px = Gc ? Gc.pad.x : WS.x, pz = Gc ? Gc.pad.z : WS.z + 1;
+    for (const o of L.ents.vehicles) if (!o.occupied && Math.hypot(o.x - px, o.z - pz) < 4) { o.x += 6; o.rig.root.position.x = o.x; }
+    L._g.spawnVehicle({ type: g.type, x: px, z: pz, yaw: Math.PI, cust: g.cust });
     const v = L.ents.vehicles[L.ents.vehicles.length - 1];
     L.applyCustom(v, g.cust, true);
     R.garageOut[i] = v; flash('🚗 ' + v.t.name + ' steht auf dem Custom-Platz!'); render();

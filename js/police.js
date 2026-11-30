@@ -8,6 +8,23 @@
   const VMAX = 500 / 3.6;
   const host = () => !(L._isClient && L._isClient());
   const units = () => E.vehicles.filter((v) => v.t.police);
+  // ---------- Fahndungsstufe (Sterne wie in GTA) ----------
+  // Die Polizei jagt dich nur, wenn du gesucht wirst: Monster/Menschen überfahren, Polizei rammen, rasen vor ihren Augen …
+  const W = L.wanted = { lvl: 0, cool: 0, ramT: 0, speedT: 0 };
+  const home = () => !!(L.atHome && L.atHome());
+  let starEl = null;
+  function showStars() {
+    if (!starEl) { starEl = document.createElement('div'); starEl.style.cssText = 'position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:30;font:700 26px Arial;color:#ffd23a;text-shadow:0 0 6px #000,0 2px 0 #000;pointer-events:none;letter-spacing:2px'; document.body.appendChild(starEl); }
+    starEl.style.display = W.lvl > 0 && L.state === 'game' ? 'block' : 'none';
+    starEl.textContent = '★'.repeat(W.lvl) + '☆'.repeat(5 - W.lvl);
+  }
+  L.addWanted = function (n, why) {
+    if (!home() || !P.alive) return;
+    const old = W.lvl; W.lvl = Math.min(5, W.lvl + n); W.cool = 0;
+    if (W.lvl > old) { L.msg('🚨 Fahndungsstufe ' + '★'.repeat(W.lvl) + (why ? ' – ' + why : ''), 3500); if (L.tn) L.tn({ f: 880, dur: 0.25, type: 'square', vol: 0.06 }); }
+    showStars();
+  };
+  const SPD = [0, 33, 45, 58, 75, 95]; // m/s je Stufe (≈ 120 … 340 km/h)
 
   // ---------- Orte ----------
   function landOk(x, z, r) { return Math.abs(x) < 1420 && Math.abs(z) < 1420 && !L.queryBoxes(x, z, r || 3).length && L.waterDepth(x, z) < -0.2 && L.mountainH(x, z) < 0.2 && !L.inTower(x, z, 6) && !(L.inWorkshop && L.inWorkshop(x, z)); }
@@ -42,8 +59,8 @@
   const isP = (p) => p === P;
   function valid(p) {
     if (!p) return false;
-    if (isP(p)) { if (!P.alive || P.gone || P.spawnProt > 0 || L.cine || caught || (L.suitOn && L.suitOn())) return false; }
-    else if (!p.alive || p.gone || !p.inRound) return false;
+    if (isP(p)) { if (!P.alive || P.gone || P.spawnProt > 0 || L.cine || caught || (L.suitOn && L.suitOn()) || W.lvl < 1 || !home()) return false; }
+    else return false;
     if (L.onIsl && L.onIsl(p.x, p.z)) return false;
     if (L.safeIn && L.safeIn(p.x, p.z)) return false;
     return Math.abs(p.x) < 1550 && Math.abs(p.z) < 1550;
@@ -77,6 +94,7 @@
     return sp * 3.6 > 100;
   }
   function spot(v) {
+    if (W.lvl < 1 && P.vehicle && home() && Math.abs(P.vehicle.speed || 0) * 3.6 > 140 && W.speedT <= 0 && Math.hypot(P.x - v.x, P.z - v.z) < 110 && los(v.x, v.z, P.x, P.z)) { W.speedT = 20; L.addWanted(1, 'Raserei vor der Polizei'); }
     let best = null, bd = 1e9;
     for (const p of L._players()) {
       if (!valid(p)) continue;
@@ -116,7 +134,7 @@
         if (a.state !== 'chase' || a.target !== p) { if (!p._copMsgT || performance.now() > p._copMsgT) { p._copMsgT = performance.now() + 15000; tell(p, '🚨 Die Polizei hat dich gesehen – hau ab!'); } }
         a.state = 'chase'; a.target = p; a.lx = p.x; a.lz = p.z; a.seen = 0;
         // Funk: Streifen in der Nähe helfen mit
-        for (const o of units()) { const b = o.ai; if (!b || o === v) continue; if (b.state !== 'chase' && Math.hypot(o.x - v.x, o.z - v.z) < 600) { b.state = 'chase'; b.target = p; b.lx = p.x; b.lz = p.z; b.seen = 2; } else if (b.state === 'chase' && b.target === p) { b.lx = p.x; b.lz = p.z; b.seen = Math.min(b.seen, 1); } }
+        if (W.lvl >= 2) for (const o of units()) { const b = o.ai; if (!b || o === v) continue; if (b.state !== 'chase' && Math.hypot(o.x - v.x, o.z - v.z) < 300 + W.lvl * 150) { b.state = 'chase'; b.target = p; b.lx = p.x; b.lz = p.z; b.seen = 2; } else if (b.state === 'chase' && b.target === p) { b.lx = p.x; b.lz = p.z; b.seen = Math.min(b.seen, 1); } }
       }
     }
     a.seen += dt;
@@ -135,7 +153,7 @@
       const lead = d < 35 ? 0.25 : role === 1 ? 2.2 : 0.9;
       gx = p.x + pv.vx * lead; gz = p.z + pv.vz * lead;
       if (d > 45 && (role === 2 || role === 3)) { const ang = Math.atan2(pv.vx || (p.x - v.x), pv.vz || (p.z - v.z)), s = role === 2 ? 1 : -1; gx += Math.cos(ang) * s * 28; gz -= Math.sin(ang) * s * 28; }
-      desired = VMAX;
+      desired = SPD[W.lvl] || 33;
     } else {
       a.goalT += dt;
       if (!a.goal || Math.hypot(a.goal.x - v.x, a.goal.z - v.z) < 20 || a.goalT > 70) { a.goal = roadSpot(0); a.goalT = 0; }
@@ -165,9 +183,11 @@
     a.fireCd = (a.fireCd || 0) - dt;
     if (a.state === 'chase' && a.target && valid(a.target) && a.fireCd <= 0) {
       const p = a.target, h = heightOf(p), d = Math.hypot(p.x - v.x, p.z - v.z);
-      if (h > 3 && d < 170 && los(v.x, v.z, p.x, p.z)) { a.fireCd = 0.9 + Math.random() * 0.7; shoot(v, p, h, d); }
+      if (W.lvl >= 3 && h > 3 && d < 170 && los(v.x, v.z, p.x, p.z)) { a.fireCd = 0.9 + Math.random() * 0.7; shoot(v, p, h, d); }
     }
-    // Festnahme: Berührung – nur wenn man wirklich unten am Boden ist
+    // Polizei gerammt?
+    if (P.vehicle && home() && W.ramT <= 0 && Math.abs(P.vehicle.speed || 0) > 8 && Math.hypot(P.x - v.x, P.z - v.z) < v.t.len * 0.5 + P.vehicle.t.len * 0.5 + 0.4) { W.ramT = 6; L.addWanted(1, 'Polizei gerammt'); }
+    // Festnahme: Berührung – nur wenn man gesucht wird und wirklich unten am Boden ist
     for (const p of L._players()) {
       if (!valid(p)) continue;
       if (heightOf(p) > 2.5) continue;
@@ -186,7 +206,7 @@
     near.forEach((o, i) => { const ang = i / 3 * 6.28 + 0.5, x = p.x + Math.sin(ang) * 9, z = p.z + Math.cos(ang) * 9; if (Math.hypot(o.x - p.x, o.z - p.z) < 400 && landOk(x, z, 1.5)) { o.x = x; o.z = z; o.yaw = Math.atan2(p.x - x, p.z - z); o.speed = 0; o.rig.root.position.set(x, 0, z); o.rig.root.rotation.set(0, o.yaw, 0); } });
     v.speed = 0;
     for (const o of units()) if (o.ai && o.ai.target === p) { o.ai.state = 'patrol'; o.ai.target = null; o.ai.goal = null; }
-    if (isP(p)) L.policeCaught(); else if (L.mp && L.mp.sendTo) L.mp.sendTo(p.pid, { t: 'caught' });
+    W.lvl = 0; if (isP(p)) L.policeCaught(); else if (L.mp && L.mp.sendTo) L.mp.sendTo(p.pid, { t: 'caught' });
   }
   let caught = null;
   L.policeCaught = function () {
@@ -219,7 +239,15 @@
   // ---------- jedes Bild (alle Spieler): Blaulicht, Sirene, Festnahme-Ablauf ----------
   let chasedBefore = false, sirenT = 0, sirenHi = false;
   L.updatePolice = function (dt) {
-    if (L.state !== 'game') return;
+    if (L.state !== 'game') { if (starEl) starEl.style.display = 'none'; return; }
+    W.ramT -= dt; W.speedT -= dt;
+    if (W.lvl > 0) {
+      const seen = units().some((v) => v.ai && v.ai.state === 'chase' && v.ai.target === P && v.ai.seen < 2);
+      if (seen) W.cool = 0; else W.cool += dt;
+      if (!home() || !P.alive) W.cool += dt * 4;
+      if (W.cool > 18 + W.lvl * 6) { W.lvl--; W.cool = 0; if (W.lvl === 0) { L.msg('😮‍💨 Die Fahndung ist beendet.', 3500); for (const o of units()) if (o.ai) { o.ai.state = 'patrol'; o.ai.target = null; o.ai.goal = null; } } }
+    }
+    showStars();
     trackVel(Math.max(dt, 1 / 120));
     const tt = performance.now() / 1000, list = units();
     let nearest = 1e9;
@@ -247,5 +275,5 @@
       }
     }
   };
-  L.clearPolice = function () { caught = null; P.caught = false; vel.clear(); arrestCd.clear(); chasedBefore = false; };
+  L.clearPolice = function () { W.lvl = 0; W.cool = 0; caught = null; P.caught = false; vel.clear(); arrestCd.clear(); chasedBefore = false; };
 })();

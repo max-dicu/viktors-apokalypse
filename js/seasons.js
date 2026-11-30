@@ -1,10 +1,10 @@
 'use strict';
-// Jahreszeiten nach dem echten Datum (Deutschland): Winter Dez–Feb, Frühling Mär–Mai, Sommer Jun–Aug, Herbst Sep–Nov.
+// Jahreszeiten nach dem echten Datum: Winter Nov–Feb, Frühling Mär–Mai, Sommer Jun–Aug, Herbst Sep–Okt.
 // Gilt nur für die Hauptkarte: eigenes Wetter, verschneite Wiesen/Dächer/Bäume, bunte Blätter, Blüten …
 (function () {
   const L = window.L, T = THREE;
   const m = new Date().getMonth();
-  const id = m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'fruehling' : m <= 7 ? 'sommer' : 'herbst';
+  const id = m >= 10 || m <= 1 ? 'winter' : m <= 4 ? 'fruehling' : m <= 7 ? 'sommer' : 'herbst';
   const SEASONS = {
     winter: { name: 'Winter', icon: '❄️', w: [['schnee', 38], ['frost', 20], ['wolkig', 17], ['nebel', 15], ['schneesturm', 10]] },
     fruehling: { name: 'Frühling', icon: '🌸', w: [['klar', 30], ['wolkig', 20], ['schauer', 30], ['regen', 8], ['nebel', 6], ['gewitter', 6]] },

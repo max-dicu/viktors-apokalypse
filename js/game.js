@@ -60,7 +60,7 @@
     for (let i = 0; i < P.bag.length; i++) if (P.bag[i] && fn(P.bag[i])) return { arr: P.bag, i };
     return null;
   }
-  const MDIFF = { leicht: { hear: 0.7, speed: 0.85, count: 0.6, dmg: 0.7 }, normal: { hear: 1, speed: 1, count: 1, dmg: 1 }, schwer: { hear: 1.25, speed: 1.12, count: 1.35, dmg: 1.25 }, albtraum: { hear: 1.5, speed: 1.25, count: 1.8, dmg: 1.6 } };
+  const MDIFF = { leicht: { hear: 0.65, speed: 0.82, count: 0.55, dmg: 0.65 }, normal: { hear: 0.93, speed: 0.96, count: 0.95, dmg: 0.9 }, schwer: { hear: 1.25, speed: 1.12, count: 1.35, dmg: 1.25 }, albtraum: { hear: 1.5, speed: 1.25, count: 1.8, dmg: 1.6 } };
   const NDIFF = { leicht: { acc: 0.45, dmg: 0.6 }, normal: { acc: 0.75, dmg: 0.85 }, schwer: { acc: 1, dmg: 1 }, albtraum: { acc: 1.25, dmg: 1.3 } };
   L.md = MDIFF.normal; L.nd = NDIFF.normal;
   L.ents = { monsters: [], walkers: [], npcs: [], vehicles: [], items: [], grenades: [] };
@@ -196,6 +196,8 @@
   // ---------- Geräusche ----------
   L.makeNoise = function (x, z, rad, src) {
     if (rad <= 0) return;
+    // Schalldämpfung (nur Geräusche des Spielers): Haus/Turm 50 %, Regen 7 %, Schnee 2 %
+    if (src === P) { let k = 1; if ((L.indoor && !L.indoor.back) || L.inTower(P.x, P.z, 0)) k *= 0.5; const E2 = L.env; if (E2 && E2.rain > 0.3) k *= 0.93; if (E2 && /schnee/.test(E2.weather || '')) k *= 0.98; rad *= k; }
     const hm = L.env.hearMul * L.md.hear;
     // im Turm zu laut (rennen, schießen, hupen …) → BIG MAMA kommt und reißt ihn ein
     const B0 = L.boss || L.wboss;
@@ -321,6 +323,7 @@
     if (L.heroDmgMul) dmg *= L.heroDmgMul();
     if (L.crashSafe && L.crashSafe()) dmg = Math.min(dmg, Math.max(0, P.hp - 1)); // Roller-Unfall: nicht sterben
     if (!P.alive || dmg <= 0 || L.cine) return;
+    if (P.spawnProt > 0 && P.spawnProt < 9000) return; // Spawnschutz
     P.hp -= dmg; P.hurtFlash = Math.min(1, P.hurtFlash + dmg / 40);
     L.snd.hurt(); L.shake = Math.min(1.2, L.shake + dmg / 60);
     if (dmg > 8) L.blood(P.x, P.y + 1.2, P.z, Math.min(30, dmg / 2), dmg > 40);
@@ -1432,6 +1435,7 @@
       if (MK[e.kind] && MK[e.kind].heavy) { L.damageEnt(e, sp * 5, v.x, v.z, isPlayer ? P : null); v.speed *= 0.1; crash(v, sp * 0.7, isPlayer); }
       else { L.damageEnt(e, sp * 7, v.x, v.z, isPlayer ? P : null); v.speed *= 0.85; L.snd.splat({ x: e.x, y: 1, z: e.z }); }
       e.x += fx * 3; e.z += fz * 3;
+      if (isPlayer && L.addWanted && !e._wH) { e._wH = 1; const human = E.npcs.includes(e); L.addWanted(human ? 2 : 1, human ? 'Mensch angefahren' : 'Monster überfahren'); }
     }
     L.clampWorld(v, true);
     const wd = L.waterDepth(v.x, v.z);
@@ -2150,6 +2154,7 @@
     // Entdecken
     if (w.state !== 'fire' && w.cool <= 0) {
       for (const t of players()) {
+        if (t === P && ((L.indoor && L.indoor.B) || (P.spawnProt > 0))) continue; // in Häusern können die Stelzer-Aliens dich nicht orten
         const dT = L.dist(t.x, t.z, w.x, w.z), mv = t === P ? Math.hypot(P.vx, P.vz) : (t.moving ? 1 : 0);
         const inSpot = L.dist(t.x, t.z, gx, gz) < 9 && !(t.stance === 'crawl' && mv < 0.3);
         const close = dT < 22 && t.stance === 'stand' && mv > 0.5;
@@ -3007,7 +3012,7 @@
     const spI = L.save.spawnAt && L.save.checkpoints && L.save.checkpoints[L.save.spawnAt] && L.ISL && L.ISL.find((i) => i.id === L.save.spawnAt);
     if (spI) { const c = L.islandCheckpoint(spI); P.x = c.x; P.z = c.z; setTimeout(() => L.msg('📍 Start am Checkpoint: ' + spI.name, 5000), 900); }
     // Schutz nach dem Start: Monster und Bosse lassen dich kurz in Ruhe
-    P.spawnProt = 25;
+    P.spawnProt = 30; // 30 s Schutz nach dem Start – auch wenn gerade ein Boss da ist
     // Einmal-Bonus: alle Bosskämpfe hintereinander, sicher aus dem Turm ansehen
     L.bossShow = 0;
     if (L.save.bossShowPending && !isClient()) {
@@ -3016,7 +3021,7 @@
       L.bossShow = 1; L.bossShowT = 3; L.showLv = [L.save.ivaLvl || 0, L.save.walLvl || 0];
       setTimeout(() => L.banner('🎬 BOSS-SHOW', 'Alle Bosskämpfe hintereinander – du schaust sicher aus dem Turm zu.'), 600);
     }
-    setTimeout(() => L.msg((L.frenzy ? '🛡️ 25 Sekunden Schutz – lauf zum 🗼 Turm oder schnapp dir ein Fahrzeug!' : '🛡️ 25 Sekunden Schutz nach dem Start.'), 6000), 1200);
+    setTimeout(() => L.msg((L.frenzy ? '🛡️ 30 Sekunden Schutz – lauf zum 🗼 Turm oder schnapp dir ein Fahrzeug!' : ((L.boss && !L.boss.dead) || L.wboss ? '🛡️ Ein Boss ist da – du hast 30 Sekunden Schutz, niemand kann dich sehen oder verletzen!' : '🛡️ 30 Sekunden Schutz nach dem Start.')), 6000), 1200);
     // Einmal-Bonus: im sicheren Turm starten (nur über den geheimen Link, nur einmal pro Gerät)
     if (L.save.towerSpawnPending) {
       L.save.towerSpawnPending = false; L.persist();

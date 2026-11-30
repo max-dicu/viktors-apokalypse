@@ -9,6 +9,10 @@
   let tsu = null;
   L.tornados = tors;
   L.tsunamiInfo = () => tsu;
+  // Naturgewalten nur in der Heimat und nie während eines Bosskampfs (nicht auf dem Mond, auf Inseln, in Dimensionen …)
+  const bossOn = () => !!((L.boss && !L.boss.dead) || L.wboss || L.frenzy || (L.islandBoss && L.islandBoss.active));
+  const calmHome = () => !!(L.atHome && L.atHome()) && !bossOn();
+  L.natureCalm = calmHome;
 
   // ---------- Tornado ----------
   let tTex = null, dTex = null;
@@ -121,7 +125,7 @@
     // neuer Tornado: bei Gewitter öfter
     if (!isClient() && L.round && !L.round.over) {
       L.round.torT = (L.round.torT === undefined ? L.rand(90, 180) : L.round.torT) - dt * (L.env.weather === 'gewitter' ? 3 : 1);
-      if (L.round.torT <= 0 && tors.length < 3) {
+      if (L.round.torT <= 0 && tors.length < 3 && !bossOn() && ((L.atHome && L.atHome()) || L.curIsland)) {
         L.round.torT = L.rand(150, 300);
         const CI = L.curIsland;
         for (let i = 0; i < 30; i++) {
@@ -163,11 +167,13 @@
     if (!tsu) {
       if (!isClient() && L.round && !L.round.over) {
         L.round.tsuT = (L.round.tsuT === undefined ? L.rand(420, 600) : L.round.tsuT) - dt;
-        if (L.round.tsuT <= 0) { L.round.tsuT = L.rand(540, 780); L.startTsunami(Math.floor(Math.random() * 3), true); }
+        if (L.round.tsuT <= 0) { if (!calmHome()) L.round.tsuT = 30; else { L.round.tsuT = L.rand(540, 780); L.startTsunami(Math.floor(Math.random() * 3), true); } }
       }
       return;
     }
     const S = tsu; S.t += dt;
+    if (bossOn()) { L.scene.remove(S.g); tsu = null; return; }
+    const home = !!(L.atHome && L.atHome());
     const fp = frontPos(Math.max(0, S.t));
     const stopAt = -1520, tStop = (L.FAR - stopAt) / TSU_SPEED;
     const front = S.t < tStop ? fp : stopAt;
@@ -179,7 +185,7 @@
     // Mesh: Welle steht quer zur Seite, Wasser dahinter bis zum Meer
     const depthBehind = Math.min(L.FAR + 300 - front, front > 1500 ? 1e9 : 90);
     const g = S.g;
-    g.visible = S.t > -2 && !L.noSea(L.camera.position.x);
+    g.visible = S.t > -2 && !L.noSea(L.camera.position.x) && home;
     if (!S.warned && L.atHome && L.atHome() && S.t < 10) { S.warned = true; L.banner('🌊 TSUNAMI!', 'Eine Riesenwelle rollt gerade über die Heimat – rette dich in den 🗼 Turm oder nach oben!'); }
     const cx = S.side === 0 ? -front : S.side === 1 ? front : 0, cz = S.side === 2 ? front : 0;
     g.position.set(cx, 0, cz);
@@ -192,11 +198,11 @@
     // Rauschen
     S.hitT -= dt;
     const pc = coordOf(S.side, P.x, P.z), dist = pc - front;
-    if (S.hitT <= 0 && !L.noSea(P.x)) { S.hitT = 0.4; if (Math.abs(dist) < 500) { L.nz({ dur: 0.9, f: 400, type: 'lowpass', vol: 0.6 * (1 - Math.abs(dist) / 500), ref: 30 }); L.shake = Math.max(L.shake, (1 - Math.abs(dist) / 500) * 0.8); } }
+    if (S.hitT <= 0 && home && !L.noSea(P.x)) { S.hitT = 0.4; if (Math.abs(dist) < 500) { L.nz({ dur: 0.9, f: 400, type: 'lowpass', vol: 0.6 * (1 - Math.abs(dist) / 500), ref: 30 }); L.shake = Math.max(L.shake, (1 - Math.abs(dist) / 500) * 0.8); } }
     // Wirkung: alles, was die Welle erwischt (hinter der Front, unter der Wellenhöhe)
     const hit = (x, z, y) => { const c = coordOf(S.side, x, z); return c > front - 4 && c < front + 60 && (y || 0) < h + L.WATER_Y && !(L.towerSafe && L.towerSafe() && L.inTower(x, z)); };
     const dir = S.side === 0 ? [1, 0] : S.side === 1 ? [-1, 0] : [0, -1];
-    if (P.alive && !P.gone && !L.noSea(P.x) && hit(P.x, P.z, P.y)) {
+    if (home && P.alive && !P.gone && !L.noSea(P.x) && hit(P.x, P.z, P.y)) {
       const v = P.vehicle;
       if (v && !(P.seat > 0)) { v.x += dir[0] * 14 * dt; v.z += dir[1] * 14 * dt; v.speed *= 0.9; }
       else if (!v) { P.vx = dir[0] * 14; P.vz = dir[1] * 14; P.knockT = 0.5; }
