@@ -121,7 +121,8 @@
   SP.buildKreuzer = buildKreuzer; SP.buildXel = buildXel;
   const curShip = () => save.ships[save.shipSel] || save.ships[0];
   const shipDef = () => SHIPS[curShip().kind] || SHIPS.kreuzer;
-  function buildCur() { const s = curShip(); return s.kind === 'xel' ? buildXel(s.col) : buildKreuzer(); }
+  function padModel() { const m = buildCur(); if (curShip().kind === 'mega') m.scale.setScalar(.02); return m; }
+  function buildCur() { const s = curShip(); return s.kind === 'mega' && SP.buildMega ? SP.buildMega(s.col, true) : s.kind === 'xel' ? buildXel(s.col) : buildKreuzer(); }
 
   // ---------- Schiffzustand ----------
   const ship = SP.ship = { pos: V3(0, 0, 0), q: new T.Quaternion(), vel: V3(0, 0, 0), spd: 0, hull: 140, shield: 60, fireCd: 0, boost: 0, mesh: null, inv: 0, roll: 0 };
@@ -288,7 +289,7 @@
       planet('ring', 1800, V3(-38000, 3000, -26000), ['#d8b878', '#b88a50', '#f0e0c0'], 9, true);
       planet('gas', 1200, V3(30000, -4000, 30000), ['#5a7ad8', '#8aa8f0', '#3a5ab0'], 10);
       planet('lava', 700, V3(-20000, -1500, 34000), ['#3a1a10', '#ff6a20', '#a02a10'], 11);
-      makeIslands(100, 4242, 46000, V3(0, 0, 0), null);
+      makeIslands(400, 4242, 130000, V3(0, 0, 0), null);
       const WC = [['#40e0ff', '#a040ff'], ['#ff40a0', '#ffd040'], ['#40ff90', '#4060ff'], ['#ffa040', '#ff2050'], ['#a0ff40', '#20c0ff'], ['#ffffff', '#8040ff']];
       const r = rng(77);
       for (let i = 0; i < 6; i++) { const a = V3((r() - .5) * 40000, (r() - .5) * 6000, (r() - .5) * 40000), b = V3((r() - .5) * 40000, (r() - .5) * 6000, (r() - .5) * 40000); if (a.length() < 4000) a.setLength(5000); if (b.length() < 4000) b.setLength(6000); const A = wormhole(a, WC[i][0], WC[i][1], null, 'Wurmloch ' + (i + 1) + 'A'), B = wormhole(b, WC[i][1], WC[i][0], A, 'Wurmloch ' + (i + 1) + 'B'); A.partner = B; }
@@ -296,7 +297,7 @@
     } else if (n !== 'rift') {
       const r = rng(p.seed * 31 + 7), KINDS = ['fels', 'gas', 'eis', 'lava', 'ring', 'kristall', 'wuerfel', 'ozean', 'torus'];
       for (let i = 0; i < p.planets; i++) { const k = KINDS[Math.floor(r() * KINDS.length)], d = V3((r() - .5), (r() - .5) * .5, (r() - .5)).normalize().multiplyScalar(6000 + r() * 30000); planet(k, 400 + r() * 2400, d, [hsl(p.h + r() * 120, 60, 40), hsl(p.h2 + r() * 60, 70, 60), hsl(p.h + 180, 50, 70)], p.seed * 10 + i, r() < .25); }
-      makeIslands(p.islands, p.seed * 13 + 1, 22000, V3(0, 0, 0), p.h);
+      makeIslands(p.islands * 3, p.seed * 13 + 1, 60000, V3(0, 0, 0), p.h);
       const back = wormhole(V3(0, 300, -1400), '#ffffff', hsl(p.h, 90, 60), null, '⟲ HEIMWEG (Heimat-Universum)'); back.home = true; W.back = back;
       if (SP.buildFeatures) SP.buildFeatures(p);
     }
@@ -364,8 +365,8 @@
   function spawnUfo(at, col, opts) {
     axes(); const p = at || ship.pos.clone().addScaledVector(fwd, R(1200, 2200)).add(V3(R(-900, 900), R(-300, 300), R(-900, 900)));
     const g = buildUfo(col); g.position.copy(p); U.add(g);
-    const u = { g, pos: p.clone(), vel: V3(0, 0, 0), hp: (opts && opts.hp) || 70, cd: R(1, 3), orbit: R(0, 6.28), dead: false, pirate: opts && opts.pirate };
-    u.tg = { pos: () => u.pos, r: 12, alive: () => !u.dead, hit: (d) => { u.hp -= d; emit(u.pos, V3(0, 0, 0), '#ffffff', .2, 30); if (u.hp <= 0 && !u.dead) { u.dead = true; boom(u.pos, 10, '#80ff80'); const coin = u.pirate ? 300 : 120; L.save.coins = (L.save.coins || 0) + coin; L.persist(); SP.msg('💥 UFO zerstört! +' + coin + ' 🪙', 2000); } } };
+    const u = { g, pos: p.clone(), anchor: p.clone(), vel: V3(0, 0, 0), hp: (opts && opts.hp) || 70, cd: R(1, 3), orbit: R(0, 6.28), dead: false, pirate: opts && opts.pirate, angry: !!(opts && opts.pirate) };
+    u.tg = { pos: () => u.pos, r: 12, alive: () => !u.dead, hit: (d) => { if (!u.angry) { for (const o of W.ufos) if (o.pos.distanceTo(u.pos) < 1500) o.angry = true; SP.msg('👽 Du hast die Aliens angegriffen – jetzt wehren sie sich!', 2500); } u.hp -= d; emit(u.pos, V3(0, 0, 0), '#ffffff', .2, 30); if (u.hp <= 0 && !u.dead) { u.dead = true; boom(u.pos, 10, '#80ff80'); const coin = u.pirate ? 300 : 120; L.save.coins = (L.save.coins || 0) + coin; L.persist(); SP.msg('💥 UFO zerstört! +' + coin + ' 🪙', 2000); } } };
     SP.targets.push(u.tg); W.ufos.push(u); return u;
   }
   SP.spawnUfo = spawnUfo;
@@ -374,11 +375,11 @@
       const u = W.ufos[i];
       if (u.dead) { U.remove(u.g); SP.targets.splice(SP.targets.indexOf(u.tg), 1); W.ufos.splice(i, 1); continue; }
       u.orbit += dt * .6; const d = ship.pos.distanceTo(u.pos);
-      const goal = SP.mode === 'fly' ? ship.pos.clone().add(V3(Math.cos(u.orbit) * 380, Math.sin(u.orbit * .7) * 160, Math.sin(u.orbit) * 380)) : u.pos.clone().add(V3(Math.cos(u.orbit) * 40, 0, Math.sin(u.orbit) * 40));
+      const goal = !u.angry ? u.anchor.clone().add(V3(Math.cos(u.orbit * .5) * 600, Math.sin(u.orbit * .3) * 150, Math.sin(u.orbit * .5) * 600)) : SP.mode === 'fly' ? ship.pos.clone().add(V3(Math.cos(u.orbit) * 380, Math.sin(u.orbit * .7) * 160, Math.sin(u.orbit) * 380)) : u.pos.clone().add(V3(Math.cos(u.orbit) * 40, 0, Math.sin(u.orbit) * 40));
       tv.subVectors(goal, u.pos); const want = tv.length() > 1 ? tv.normalize().multiplyScalar(Math.min(320, d * .5 + 60)) : tv.set(0, 0, 0);
       u.vel.lerp(want, Math.min(1, dt * 1.5)); u.pos.addScaledVector(u.vel, dt); u.g.position.copy(u.pos); u.g.rotation.y += dt * 2;
       u.cd -= dt;
-      if (SP.mode === 'fly' && u.cd <= 0 && d < 1600) { u.cd = R(1.2, 2.6); const lead = ship.pos.clone().addScaledVector(ship.vel, d / 700 * R(.4, 1)); fireBolt(u.pos.clone(), lead.sub(u.pos), 700, 0x90ff60, 9, false, 1.4); L.tn && L.tn({ f: 600, fTo: 200, dur: .2, type: 'square', vol: .05 }); }
+      if (u.angry && SP.mode === 'fly' && u.cd <= 0 && d < 1600) { u.cd = R(1.2, 2.6); const lead = ship.pos.clone().addScaledVector(ship.vel, d / 700 * R(.4, 1)); fireBolt(u.pos.clone(), lead.sub(u.pos), 700, 0x90ff60, 9, false, 1.4); L.tn && L.tn({ f: 600, fTo: 200, dur: .2, type: 'square', vol: .05 }); }
       if (d > 12000) u.dead = true;
     }
   }
@@ -390,7 +391,7 @@
     for (let i = 0; i < n; i++) {
       const g = buildXelBig(), c = V3((r() - .5) * 30000, (r() - .5) * 3000, (r() - .5) * 30000); if (c.length() < 5000) c.setLength(7000); g.position.copy(c); U.add(g);
       const x = { g, pos: c, center: c.clone(), a: r() * 6, hp: 900, cd: 2, dead: false, id: i };
-      x.tg = { pos: () => x.pos, r: 40, alive: () => !x.dead, hit: (d) => { x.hp -= d * .5; if (x.hp <= 0 && !x.dead) { x.dead = true; boom(x.pos, 30, '#9aff50'); L.save.coins = (L.save.coins || 0) + 800; L.persist(); SP.msg('💥 Xel-Kreuzer zerstört! +800 🪙 (Entern hätte ihn dir geschenkt …)', 4000); } } };
+      x.tg = { pos: () => x.pos, r: 40, alive: () => !x.dead, hit: (d) => { if (!x.angry) { x.angry = true; SP.msg('👽 Der Xel-Kreuzer ist jetzt feindlich!', 2500); } x.hp -= d * .5; if (x.hp <= 0 && !x.dead) { x.dead = true; boom(x.pos, 30, '#9aff50'); L.save.coins = (L.save.coins || 0) + 800; L.persist(); SP.msg('💥 Xel-Kreuzer zerstört! +800 🪙 (Entern hätte ihn dir geschenkt …)', 4000); } } };
       SP.targets.push(x.tg); W.xels.push(x);
     }
   }
@@ -399,7 +400,7 @@
       const x = W.xels[i]; if (x.dead) { U.remove(x.g); SP.targets.splice(SP.targets.indexOf(x.tg), 1); W.xels.splice(i, 1); continue; }
       x.a += dt * .03; const np = x.center.clone().add(V3(Math.cos(x.a) * 1500, Math.sin(x.a * 2) * 100, Math.sin(x.a) * 1500)); tv.subVectors(np, x.pos); x.pos.copy(np); x.g.position.copy(np); if (tv.lengthSq() > .001) x.g.lookAt(np.clone().sub(tv));
       x.cd -= dt; const d = x.pos.distanceTo(ship.pos);
-      if (SP.mode === 'fly' && d < 1400 && d > 140 && x.cd <= 0) { x.cd = R(.8, 1.6); for (const s of [-1, 1]) { const o = x.pos.clone().add(V3(s * 30, 0, 0)); fireBolt(o, ship.pos.clone().sub(o), 650, 0x9aff50, 7, false, 1.6); } }
+      if (x.angry && SP.mode === 'fly' && d < 1400 && d > 140 && x.cd <= 0) { x.cd = R(.8, 1.6); for (const s of [-1, 1]) { const o = x.pos.clone().add(V3(s * 30, 0, 0)); fireBolt(o, ship.pos.clone().sub(o), 650, 0x9aff50, 7, false, 1.6); } }
     }
   }
 
@@ -461,7 +462,8 @@
       cam.position.copy(ship.pos).addScaledVector(up, ship.mesh && ship.mesh.userData.len > 15 ? 1.6 : 1.1).addScaledVector(fwd, -2.4).add(jit);
       cam.quaternion.copy(ship.q); cockpit.visible = true; if (ship.mesh) ship.mesh.visible = false;
     } else {
-      const want = ship.pos.clone().addScaledVector(fwd, -32 - ship.spd * .02).addScaledVector(up, 9);
+      const kz = Math.max(1, ((ship.mesh && ship.mesh.userData.len) || 14) / 14);
+      const want = ship.pos.clone().addScaledVector(fwd, -32 * kz - ship.spd * .02).addScaledVector(up, 9 * kz);
       SP.camPos = SP.camPos ? SP.camPos.lerp(want, Math.min(1, dt * 6)) : want;
       cam.position.copy(SP.camPos).add(jit); cam.up.copy(up); cam.lookAt(ship.pos.clone().addScaledVector(fwd, 40));
       cockpit.visible = false; if (ship.mesh && !SP.dying) ship.mesh.visible = true;
@@ -494,7 +496,7 @@
   };
   function placeShipOnPad() {
     if (PAD.ship) PAD.group.remove(PAD.ship);
-    PAD.ship = buildCur(); PAD.ship.position.set(PAD.x, 2.4, PAD.z); PAD.ship.scale.setScalar(1); PAD.group.add(PAD.ship); PAD.y = 2.4;
+    PAD.ship = padModel(); PAD.ship.position.set(PAD.x, 2.4, PAD.z); PAD.ship.scale.setScalar(1); PAD.group.add(PAD.ship); PAD.y = 2.4;
   }
   SP.placeShipOnPad = placeShipOnPad;
   const nearPad = () => !P.vehicle && P.alive && !L.curIsland && !L.noSea(P.x) && PAD.ship && Math.hypot(P.x - PAD.ship.position.x, P.z - PAD.ship.position.z) < 14;
@@ -624,7 +626,7 @@
     const x = clamp(d.x * 1300, -1300, 1300), z = clamp(d.z * 1300, -1300, 1300);
     if (ship.mesh) scene.remove(ship.mesh);
     if (PAD.ship && PAD.ship.parent) PAD.ship.parent.remove(PAD.ship);
-    PAD.ship = buildCur(); PAD.group.add(PAD.ship); ship.mesh = PAD.ship;
+    PAD.ship = padModel(); PAD.group.add(PAD.ship); ship.mesh = PAD.ship;
     ship.pos.set(x, 650, z); SP.av = V3(0, -20, 0); SP.ay = Math.atan2(-x, -z) + Math.PI; SP.ap = -.6; SP.mode = 'descent'; SP.landed = false; SP.camPos = null;
     SP.msg('🔥 Wiedereintritt! Steuere zu einem freien Platz und lande sanft (S = bremsen).', 5000);
   }
@@ -640,7 +642,7 @@
   const mapEl = document.createElement('div'); mapEl.id = 'spMap'; mapEl.innerHTML = '<canvas></canvas>'; document.body.appendChild(mapEl);
   const mapC = mapEl.querySelector('canvas');
   function drawMap() {
-    const w = mapC.width = mapC.clientWidth * (devicePixelRatio || 1), h = mapC.height = mapC.clientHeight * (devicePixelRatio || 1), g = mapC.getContext('2d'), s = Math.min(w, h) / 52000, cx = w / 2, cy = h / 2;
+    const w = mapC.width = mapC.clientWidth * (devicePixelRatio || 1), h = mapC.height = mapC.clientHeight * (devicePixelRatio || 1), g = mapC.getContext('2d'), s = Math.min(w, h) / (SP.uni === 0 ? 140000 : 70000), cx = w / 2, cy = h / 2;
     g.fillStyle = '#02040e'; g.fillRect(0, 0, w, h);
     const P2 = (p) => [cx + p.x * s, cy + p.z * s];
     g.font = `${Math.round(12 * (devicePixelRatio || 1))}px Arial`; g.textAlign = 'center';
@@ -684,7 +686,7 @@
       if (SP.flyHint) hint = SP.flyHint() || hint;
       SP.hint(hint);
       cometT -= dt; if (cometT <= 0 && SP.uni !== 'rift') { cometT = R(3, 7); if (W.comets.length < 14) spawnComet(); }
-      ufoT -= dt; if (ufoT <= 0 && SP.uni !== 'rift' && (!W.earth || ship.pos.length() > 2500)) { ufoT = R(14, 28); if (W.ufos.length < 5) { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) spawnUfo(null, SP.uni === 0 ? null : new T.Color().setHSL(Math.random(), .6, .5).getHex()); SP.msg('👽 Alien-UFOs im Anflug!', 2500); } }
+      ufoT -= dt; if (ufoT <= 0 && SP.uni !== 'rift' && (!W.earth || ship.pos.length() > 2500)) { ufoT = R(14, 28); if (W.ufos.length < 5) { const n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) spawnUfo(null, SP.uni === 0 ? null : new T.Color().setHSL(Math.random(), .6, .5).getHex()); SP.msg('👽 Alien-UFOs in der Nähe – friedlich, solange du sie nicht angreifst.', 3000); } }
       updateComets(dt); updateUfos(dt); updateXels(dt); updateBolts(dt);
       if (SP.updateFly) SP.updateFly(dt);
       updateCam(dt);

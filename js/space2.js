@@ -33,7 +33,7 @@
     if (P.hp <= 0) { P.hp = 1; SP.deathWhy = why; SP.dying = .01; }
   };
   SP.walkHit = function (b) {
-    if (SP.mode !== 'walk' && SP.mode !== 'interior') return false;
+    if (!['walk', 'interior', 'shipwalk', 'mega', 'eva'].includes(SP.mode)) return false;
     if (b.pos.distanceTo(tv.copy(WK.pos).setY(WK.pos.y + 1.1)) < 1.1) { SP.damagePlayer(b.dmg, 'Von einem Alien-Blaster getroffen'); return true; }
     return false;
   };
@@ -127,8 +127,9 @@
     // Laserpistole
     WK.cd -= dt;
     if ((L.mouse.left || SP.touch.fire) && WK.cd <= 0) {
-      WK.cd = .22; const o = WK.pos.clone().add(V3(0, 1.4, 0)).addScaledVector(V3(rx, 0, rz), .3);
-      const aim = cam.position.clone().addScaledVector(dir, 60); SP.fireBolt(o, aim.sub(o), 160, 0xff60a0, 22, true, .25); L.tn && L.tn({ f: 1800, fTo: 500, dur: .08, type: 'square', vol: .04 });
+      const wp = SP.weapon || { rate: .22, spd: 160, col: 0xff60a0, dmg: 22, n: 1, spread: 0, size: .25 };
+      WK.cd = wp.rate; const o = WK.pos.clone().add(V3(0, 1.4, 0)).addScaledVector(V3(rx, 0, rz), .3);
+      for (let i = 0; i < (wp.n || 1); i++) { const aim = cam.position.clone().addScaledVector(dir, 60).add(V3(R(-1, 1), R(-1, 1), R(-1, 1)).multiplyScalar((wp.spread || 0) * 60)); SP.fireBolt(o.clone(), aim.sub(o), wp.spd, wp.col, wp.dmg, true, wp.size || .25); } L.tn && L.tn({ f: 1800, fTo: 500, dur: .08, type: 'square', vol: .04 });
     }
     return { dir, rx, rz };
   }
@@ -157,7 +158,7 @@
   }
   function killMon(m) {
     m.dead = true; m.deadT = 1.2; for (let i = 0; i < 30; i++) SP.emit(tv2.copy(m.pos).setY(m.pos.y + 1), V3(R(-6, 6), R(2, 9), R(-6, 6)), m.kind === 'xel' ? '#9aff50' : '#ffd0a0', R(.4, 1));
-    const c = m.boss ? 1500 : m.kind === 'xel' ? 60 : 40; L.save.coins = (L.save.coins || 0) + c; L.persist(); SP.msg((m.boss ? '☠️ Der Geisterpirat ist besiegt! ' : '💥 Besiegt! ') + '+' + c + ' 🪙', 2000);
+    const c = m.cap ? 3000 : m.boss ? 1500 : m.kind === 'xel' ? 60 : 40; if (m.onDie) setTimeout(() => m.onDie(m), 50); L.save.coins = (L.save.coins || 0) + c; L.persist(); SP.msg((m.cap ? '👑 Der Kapitän ist besiegt! ' : m.boss ? '☠️ Der Geisterpirat ist besiegt! ' : '💥 Besiegt! ') + '+' + c + ' 🪙', 2000);
   }
   function clearMons() { for (const m of WK.mons) { scene.remove(m.g); const i = SP.targets.indexOf(m.tg); if (i >= 0) SP.targets.splice(i, 1); } WK.mons.length = 0; }
   function spawnMonsters(I) {
@@ -174,7 +175,7 @@
       if (m.kind === 'xel') {
         // Schütze: Abstand halten, zielen, feuern
         if (d < 34) { m.aggro = true; } if (m.aggro) { const want = d < 9 ? -1 : d > 18 ? 1 : 0; const ax = (WK.pos.x - m.pos.x) / (d || 1), az = (WK.pos.z - m.pos.z) / (d || 1); let nx = m.pos.x + (ax * want + -az * Math.sin(m.ph * .3)) * 2.6 * dt, nz = m.pos.z + (az * want + ax * Math.sin(m.ph * .3)) * 2.6 * dt; if (!blocked(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } m.g.rotation.y = Math.atan2(ax, az);
-          m.cd -= dt; if (m.cd <= 0 && d < 34) { m.cd = R(1.1, 2); const o = m.pos.clone().add(V3(0, 1.3, 0)); SP.fireBolt(o, WK.pos.clone().add(V3(R(-.6, .6), 1.1, R(-.6, .6))).sub(o), 42, 0x9aff50, 7, false, .5); } }
+          m.cd -= dt; if (m.cd <= 0 && d < 34) { const wp = m.wpn; m.cd = wp ? wp.rate * (m.cap ? 2.5 : 6) : R(1.1, 2); const o = m.pos.clone().add(V3(0, 1.3 * (m.g.scale.y || 1), 0)); for (let q = 0; q < (wp ? Math.min(wp.n, 4) : 1); q++) SP.fireBolt(o.clone(), WK.pos.clone().add(V3(R(-.6, .6), 1.1, R(-.6, .6))).sub(o), wp ? Math.min(70, wp.spd * .35) : 42, wp ? wp.col : 0x9aff50, wp ? Math.max(5, wp.dmg * (m.cap ? .45 : .3)) : 7, false, .5); } }
       } else {
         if (d < (m.boss ? 40 : 26) || m.aggro) { m.aggro = true; const ax = (WK.pos.x - m.pos.x) / (d || 1), az = (WK.pos.z - m.pos.z) / (d || 1); if (d > 1.6) { m.pos.x += ax * m.spd * dt; m.pos.z += az * m.spd * dt; } m.g.rotation.y = Math.atan2(ax, az); m.cd -= dt; if (d < 2 && m.cd <= 0 && Math.abs(WK.pos.y - m.pos.y) < 2) { m.cd = m.boss ? .8 : 1.1; SP.damagePlayer(m.boss ? 18 : 10, m.boss ? 'Der Geisterpirat hat dich erwischt' : 'Ein Inselmonster hat dich erwischt'); } }
         else { m.pos.x += Math.cos(m.ph * .1) * dt * 1.2; m.pos.z += Math.sin(m.ph * .13) * dt * 1.2; }
@@ -189,7 +190,7 @@
 
   // ================= Piraten-Dublone =================
   SP.afterStart = function () {
-    SP.coinIsl = Math.floor(Math.random() * 100); SP.coinTaken = false; SP.hasCoin = false;
+    SP.coinIsl = Math.floor(Math.random() * 400); SP.coinTaken = false; SP.hasCoin = false;
     // Start auf einer besuchten Weltall-Insel
     const spot = save.spaceSpawn; if (spot && save.spaceVisited.includes(spot)) setTimeout(() => startOnIsland(spot), 300);
   };
@@ -318,9 +319,30 @@
   SP.buildRift = function () {
     const U = SP.U;
     // schwebende Scherben + Lichtrisse
-    const sh = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), std(0x6a30c0, .2, .4, { emissive: 0x2a0a5a, flatShading: true }), 160), o = new T.Object3D(), r = rng(31);
-    for (let i = 0; i < 160; i++) { do { o.position.set((r() - .5) * 12000, (r() - .5) * 4000, (r() - .5) * 12000 - 1000); } while (Math.hypot(o.position.x, o.position.y) < 1600 && o.position.z > -3000); o.scale.set(20 + r() * 120, 60 + r() * 400, 20 + r() * 120); o.rotation.set(r() * 3, r() * 3, r() * 3); o.updateMatrix(); sh.setMatrixAt(i, o.matrix); }
-    U.add(sh);
+    // KRISTALL-SCHLUCHT: links neon-pink, rechts türkis-blau – facettierte Scherben, Lichtsäulen, schwebende Splitter
+    const r = rng(31), o = new T.Object3D(), cc = new T.Color();
+    const crystalMat = () => new T.MeshStandardMaterial({ color: 0xffffff, roughness: .18, metalness: .35, flatShading: true, emissive: 0x150820 });
+    const geos = [new T.OctahedronGeometry(1, 0), new T.IcosahedronGeometry(1, 0), new T.TetrahedronGeometry(1, 0)];
+    for (const side of [-1, 1]) for (let gi = 0; gi < 3; gi++) {
+      const N = 520, m = new T.InstancedMesh(geos[gi], crystalMat(), N);
+      for (let i = 0; i < N; i++) {
+        const z = 3200 - r() * 6400, depth = Math.pow(r(), .6);
+        const x = side * (330 + depth * 700 + Math.sin(z * .002) * 80), y = -700 + r() * 1700;
+        o.position.set(x, y, z); o.rotation.set(r() * 3, r() * 3, r() * 3); const sz = 30 + r() * 170; o.scale.set(sz * (.4 + r() * .6), sz * (1 + r() * 2.5), sz * (.4 + r() * .6)); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+        if (side < 0) cc.setHSL(.86 + r() * .1, .9, .3 + r() * .3); else cc.setHSL(.5 + r() * .12, .85, .28 + r() * .32);
+        if (r() < .12) cc.setHSL(side < 0 ? .78 : .62, .9, .7); m.setColorAt(i, cc);
+      }
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; U.add(m);
+    }
+    // Boden und Decke: lockere Scherben
+    { const m = new T.InstancedMesh(geos[0], crystalMat(), 700); for (let i = 0; i < 700; i++) { const up = r() < .5; o.position.set((r() - .5) * 900, up ? 900 + r() * 500 : -650 - r() * 400, 3200 - r() * 6400); o.rotation.set(r() * 3, r() * 3, r() * 3); const sz = 20 + r() * 90; o.scale.set(sz, sz * (1 + r() * 2), sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); cc.setHSL(o.position.x < 0 ? .88 : .52, .8, .5 + r() * .2); m.setColorAt(i, cc); } m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; U.add(m); }
+    // farbige Lichter entlang der Schlucht
+    for (let k = 0; k < 6; k++) { const z = 2600 - k * 1000; const lp = new T.PointLight(0xff40c0, 1.5, 2200, 1.2); lp.position.set(-420, 200, z); U.add(lp); const lc = new T.PointLight(0x40e0ff, 1.5, 2200, 1.2); lc.position.set(420, 200, z); U.add(lc); }
+    // Lichtsäulen (links pink, rechts blau)
+    for (let k = 0; k < 14; k++) { const side = k % 2 ? 1 : -1, z = 3000 - k * 450; const beam = new T.Mesh(new T.PlaneGeometry(60 + r() * 80, 2400), new T.MeshBasicMaterial({ color: side < 0 ? 0xff50d0 : 0x60e8ff, transparent: true, opacity: .18, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); beam.position.set(side * (360 + r() * 120), 300, z); beam.rotation.y = r() * 1.5; U.add(beam); }
+    // schwebende kleine Splitter (Glitzer)
+    { const n = 1500, pos = []; for (let i = 0; i < n; i++) pos.push((r() - .5) * 1100, -400 + r() * 1400, 3200 - r() * 6400); const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); U.add(new T.Points(pg, new T.PointsMaterial({ color: 0xffd0ff, size: 6, map: SP.TX.dot, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }))); }
+    const sh = new T.Group(); U.add(sh);
     const lp = []; for (let i = 0; i < 60; i++) { let p = V3((r() - .5) * 8000, (r() - .5) * 2500, (r() - .5) * 8000 - 1000); for (let k = 0; k < 6; k++) { const q = p.clone().add(V3((r() - .5) * 600, (r() - .5) * 600, (r() - .5) * 600)); lp.push(p.x, p.y, p.z, q.x, q.y, q.z); p = q; } }
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); const lines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x40ffe0, transparent: true, opacity: .6, fog: false })); U.add(lines); Z.lines = lines;
     const plat = new T.Mesh(new T.CylinderGeometry(560, 420, 60, 8), std(0x1a1028, .7, .3, { emissive: 0x0a0418 })); plat.position.set(0, -160, -1450); U.add(plat);
@@ -342,14 +364,14 @@
     const N = 12;
     for (let i = 0; i < N; i++) {
       const n = Z.page * N + i + 1; if (n > SP.UNI_N) break; const pr = SP.uniParams(n);
-      const a = i / N * 6.283, pos = V3(Math.cos(a) * 650, 260 + Math.sin(a) * 650, -500);
+      const a = i / N * 6.283, pos = V3(Math.cos(a) * 280, 300 + Math.sin(a) * 280, -450);
       const g = new T.Group(); g.position.copy(pos);
       const ring = new T.Mesh(new T.TorusGeometry(55, 5, 10, 40), std(0x202030, .3, .8, { emissive: new T.Color(pr.neb[0]).multiplyScalar(.7) })); g.add(ring);
       const disc = new T.Mesh(new T.CircleGeometry(52, 40), swirlMat(pr.neb[0], pr.neb[1])); g.add(disc);
-      const lb = label('Nr. ' + n + ' · ' + pr.name, '#ffffff'); lb.scale.set(200, 28, 1); lb.position.y = 78; g.add(lb);
+      const lb = label('Nr. ' + n + ' · ' + pr.name, '#ffffff'); lb.scale.set(130, 18, 1); lb.position.y = 66; g.add(lb);
       g.lookAt(0, 200, 1800); SP.U.add(g); Z.portals.push({ g, disc, pos, n, c1: pr.neb[0], c2: pr.neb[1] });
     }
-    const pl = label('◀ Q · Tore ' + (Z.page * N + 1) + '–' + Math.min(SP.UNI_N, Z.page * N + N) + ' von ' + SP.UNI_N + ' · R ▶', '#ffd060'); pl.scale.set(420, 58, 1); pl.position.set(0, 260, -500); SP.U.add(pl); Z.portals.push({ g: pl, pos: V3(0, 1e9, 0) });
+    const pl = label('◀ Q · Tore ' + (Z.page * N + 1) + '–' + Math.min(SP.UNI_N, Z.page * N + N) + ' von ' + SP.UNI_N + ' · R ▶', '#ffd060'); pl.scale.set(320, 44, 1); pl.position.set(0, 300, -450); SP.U.add(pl); Z.portals.push({ g: pl, pos: V3(0, 1e9, 0) });
   }
   function closePortals() { for (const p of Z.portals) SP.U.remove(p.g); Z.portals.length = 0; }
   function riftUpdate(dt) {
@@ -510,6 +532,7 @@
   SP.updateAlways = function (dt) {
     if (SP.uni === 'rift' && SP.mode !== 'fly') { /* Zeuge wartet */ }
   };
+  Object.assign(SP, { addMon, updateMons, clearMons, walkUpdate, stopWalk, setSkyVis, monsterMesh });
   SP.zeugeHit = zeugeHit; SP.startWalk = startWalk; SP.startBoarding = startBoarding;
   SP.onClearU = function () {
     built.length = 0; clearMons(); Z.g = null; Z.lines = null; Z.portals.length = 0; Z.shards.length = 0; Z.waves.length = 0; Z.beam = null; Z.atk = null;
@@ -520,7 +543,7 @@
   // Spieler-Treffer durch Alien-Laser auch beim Laufen: in die Laser-Schleife von Teil 1 einklinken
   const oub = SP.updateBolts;
   SP.updateBolts = function (dt) {
-    if (SP.mode === 'walk' || SP.mode === 'interior') {
+    if (['walk', 'interior', 'shipwalk', 'mega', 'eva'].includes(SP.mode)) {
       for (let i = W.bolts.length - 1; i >= 0; i--) { const b = W.bolts[i]; if (!b.mine && SP.walkHit(b)) { scene.remove(b.m); W.bolts.splice(i, 1); } }
     }
     oub(dt);

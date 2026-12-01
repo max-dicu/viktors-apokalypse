@@ -9,6 +9,7 @@
   setTimeout(() => { const od = L.dimLand; L.dimLand = (x, z) => (L.inTitan(x, z) ? Math.hypot(x - TT.x, z - TT.z) < TR : od ? od(x, z) : false); }, 0);
   const MOONP = () => ({ x: (L.MOON ? L.MOON.x : 120000) + 1180, z: 0 });
   const BACKP = { x: TT.x - 950, z: 0 };
+  L.titanLand = function () { P.x = BACKP.x + 14; P.z = BACKP.z; P.y = 2; P.vx = P.vz = P.vy = 0; P.air = true; P.spawnProt = Math.max(P.spawnProt || 0, 6); };
   const ARENA = { x: TT.x + 150, z: 0 };
   const basic = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c, fog: false }, o || {}));
   const ease = (u) => { u = L.clamp(u, 0, 1); return u * u * (3 - 2 * u); };
