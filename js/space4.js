@@ -79,14 +79,25 @@
   const WORLDS = [];
   function addWorlds() {
     WORLDS.length = 0;
-    const mk = (name, icon, kind, rad, pos, cols, fn) => { const p = SP.planet(kind, rad, pos, cols, name.length * 7); const lb = label(icon + ' ' + name.toUpperCase() + ' – landen mit E', '#ffe0b0'); lb.scale.set(rad * 1.6, rad * .23, 1); lb.position.y = rad * 1.4; p.g.add(lb); WORLDS.push({ name, icon, pos, rad, fn }); };
+    const mk = (name, icon, kind, rad, pos, cols, fn, code) => { const p = SP.planet(kind, rad, pos, cols, name.length * 7); const lb = label(icon + ' ' + name.toUpperCase() + (code ? ' – 🔒 nur mit Code' : ' – landen mit E'), '#ffe0b0'); lb.scale.set(rad * 1.6, rad * .23, 1); lb.position.y = rad * 1.4; p.g.add(lb); WORLDS.push({ name, icon, pos, rad, fn, code }); };
     mk('Jupiter', '🪐', 'gas', 1400, V3(14000, 800, -9000), ['#c8a070', '#e8d0a8', '#a06a40'], () => L.jupLand && L.jupLand());
     mk('Titanmond', '🔴', 'lava', 320, V3(16900, 1500, -7400), ['#5a2a1a', '#c0603a', '#8a3a2a'], () => L.titanLand && L.titanLand());
-    mk('Märchenwelt', '🏰', 'ozean', 520, V3(-12000, 1500, 9000), ['#ffb8e0', '#fff0a0', '#a0e0ff'], () => L.fairyEnter && L.fairyEnter());
+    mk('Märchenwelt', '🏰', 'ozean', 520, V3(-12000, 1500, 9000), ['#ffb8e0', '#fff0a0', '#a0e0ff'], () => L.fairyEnter && L.fairyEnter(), 'BEYZA');
     mk('Die Dimension', '🌌', 'kristall', 600, V3(8000, -2000, 16000), ['#7a40ff', '#40ffe0', '#ff40c0'], () => { const I = (L.ISL || []).find((i) => i.id === 'dim'); if (I) { const c = L.islandCheckpoint(I); L.player.x = c.x; L.player.z = c.z; L.player.y = 2; L.player.air = true; } });
   }
+  // Code-Abfrage (Märchenwelt nur mit Code, wie bei Heimdall)
+  let codeBox = null;
+  function askCode(w) {
+    if (!codeBox) { codeBox = document.createElement('div'); codeBox.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(0,0,10,.6)'; codeBox.innerHTML = '<div style="background:#140c24;border:2px solid #ff80d0;border-radius:16px;padding:16px 18px;color:#fff;font-family:Oswald,Arial;text-align:center;width:min(360px,92vw)"><div style="font-size:22px">🔒 Code eingeben</div><div id="cbT" style="opacity:.8;margin:6px 0 10px"></div><input id="cbI" maxlength="20" style="width:100%;padding:8px;border-radius:9px;border:0;font-size:18px;text-align:center;text-transform:uppercase"><div style="display:flex;gap:8px;margin-top:10px"><button id="cbOk" class="btn" style="flex:1">Landen</button><button id="cbX" class="btn" style="flex:1">Abbrechen</button></div></div>'; document.body.appendChild(codeBox); }
+    codeBox.style.display = 'flex'; codeBox.querySelector('#cbT').textContent = w.icon + ' ' + w.name + ' lässt nur Eingeweihte landen.'; const inp = codeBox.querySelector('#cbI'); inp.value = ''; L.uiBlock = true; if (document.exitPointerLock) document.exitPointerLock(); setTimeout(() => inp.focus(), 50);
+    const close = () => { codeBox.style.display = 'none'; L.uiBlock = false; };
+    codeBox.querySelector('#cbX').onclick = close;
+    const ok = () => { if (inp.value.trim().toUpperCase() !== w.code) { SP.msg('🔒 Falscher Code.', 2000); close(); return; } w.ok = true; close(); land(w); };
+    codeBox.querySelector('#cbOk').onclick = ok; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') close(); };
+  }
+  function land(w) { if (ship.mesh) scene.remove(ship.mesh); SP.placeShipOnPad(); SP.leaveSpace(); try { w.fn(); } catch (e) { console.error(e); } L.player.spawnProt = Math.max(L.player.spawnProt || 0, 8); L.msg(w.icon + ' Gelandet: ' + w.name + '! (Dein Raumschiff wartet am Startplatz auf der Erde.)', 6000); }
   function worldHint() {
-    for (const w of WORLDS) if (ship.pos.distanceTo(w.pos) < w.rad + 450) { if (L.hit('KeyE')) { if (ship.mesh) scene.remove(ship.mesh); SP.placeShipOnPad(); SP.leaveSpace(); try { w.fn(); } catch (e) { console.error(e); } L.player.spawnProt = Math.max(L.player.spawnProt || 0, 8); L.msg(w.icon + ' Gelandet: ' + w.name + '! (Dein Raumschiff wartet am Startplatz auf der Erde.)', 6000); return null; } return 'E: ' + w.icon + ' Auf ' + w.name + ' landen'; }
+    for (const w of WORLDS) if (ship.pos.distanceTo(w.pos) < w.rad + 450) { if (w.code && !w.ok) { if (L.hit('KeyE')) { askCode(w); return null; } return 'E: 🔒 ' + w.name + ' – Code eingeben'; } if (L.hit('KeyE')) { if (ship.mesh) scene.remove(ship.mesh); SP.placeShipOnPad(); SP.leaveSpace(); try { w.fn(); } catch (e) { console.error(e); } L.player.spawnProt = Math.max(L.player.spawnProt || 0, 8); L.msg(w.icon + ' Gelandet: ' + w.name + '! (Dein Raumschiff wartet am Startplatz auf der Erde.)', 6000); return null; } return 'E: ' + w.icon + ' Auf ' + w.name + ' landen'; }
     return null;
   }
   const oBU = SP.onBuildU; SP.onBuildU = function (n, p) { if (oBU) oBU(n, p); MEGA.length = 0; if (n === 0) addWorlds(); else WORLDS.length = 0; if (n === 0) spawnMegas(3, 31); else if (n !== 'rift') spawnMegas(1, (typeof n === 'number' ? n : 1) * 7 + 1); };
