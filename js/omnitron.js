@@ -64,7 +64,9 @@
   L.omniHit = function (dmg, src) {
     if (!O || O.dead) return;
     const g = !!(L._gauntletFiring || L._marlonFiring);
-    O.hp -= g ? dmg * 1.5 : dmg * 0.002;
+    const mul = O.stun > 0 ? 2 : 1;
+    O.hp -= (g ? dmg * 1.5 : dmg * 0.002) * mul;
+    if (g && O.atk === 'snap') O.snapDmg = (O.snapDmg || 0) + dmg * 1.5;
     if (!g && src === P && performance.now() > hurtMsgT) { hurtMsgT = performance.now() + 6000; L.msg('♾️ Das kratzt ihn kaum – nur der 🧤 Ewigkeitshandschuh hilft!', 3000); }
     L.fx(g ? '#c080ff' : '#ffd060', O.x, 60 + Math.random() * 60, O.z, 10, 10, { basic: true, size: 1.5, life: 0.6 });
     if (L.showBossHp) L.showBossHp('♾️ INFINITY-OMNITRON', Math.max(0, O.hp), O.max);
@@ -204,6 +206,29 @@
     if (!(L.atHome && L.atHome()) || !P.alive || (P.spawnProt > 0)) return;
     if (Math.hypot(P.x - x, P.z - z) < r && (P.y || 0) < 8) L.hurtPlayer(dmg, why);
   }
+  // ---------- Phasen, Halo, Sprüche ----------
+  const LINES = { 2: ['Ihr habt mich verletzt. Das hat seit tausend Jahren niemand geschafft.', 'Jetzt erwachen die Steine.'], 3: ['Meine Hülle bricht … aber ich breche nicht.', 'Wenn ich falle, nehme ich eure Welt mit.'] };
+  let flashEl = null;
+  function flash(col, ms) {
+    if (!flashEl) { flashEl = document.createElement('div'); flashEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:25;transition:opacity .6s;opacity:0'; document.body.appendChild(flashEl); }
+    flashEl.style.background = col; flashEl.style.transition = 'none'; flashEl.style.opacity = '0.85';
+    requestAnimationFrame(() => { flashEl.style.transition = 'opacity ' + (ms / 1000) + 's'; flashEl.style.opacity = '0'; });
+  }
+  function halo(r) {
+    if (r.halo) return r.halo;
+    const g = new T.Group(); r.root.add(g); g.position.y = 9.6 * SC;
+    g.userData.st = STONES.map((c) => { const m = new T.Mesh(new T.OctahedronGeometry(5.5), new T.MeshBasicMaterial({ color: c, fog: false })); m.scale.y = 1.4; g.add(m); return m; });
+    const ring = new T.Mesh(new T.TorusGeometry(62, 0.8, 6, 64), new T.MeshBasicMaterial({ color: 0xc080ff, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false })); ring.rotation.x = Math.PI / 2; g.add(ring);
+    g.traverse((o) => { o.frustumCulled = false; }); g.visible = false; r.halo = g; return g;
+  }
+  function cracks(r) {
+    if (r.cracks) return;
+    r.cracks = [];
+    const m = new T.MeshBasicMaterial({ color: 0xff40ff, fog: false });
+    for (let k = 0; k < 26; k++) { const b = new T.Mesh(L.GEO.box, m); b.scale.set(0.04 + Math.random() * 0.05, 0.4 + Math.random() * 1.2, 0.05); b.position.set((Math.random() - 0.5) * 2.6, 3.2 + Math.random() * 5, 0.5 + Math.random() * 0.4); b.rotation.z = (Math.random() - 0.5) * 2; r.body.add(b); b.frustumCulled = false; r.cracks.push(b); }
+  }
+  function phaseOf() { return O.hp > O.max * 0.6 ? 1 : O.hp > O.max * 0.25 ? 2 : 3; }
+  function hurtAll(dmg, why) { if (L.atHome && L.atHome() && P.alive && !(P.spawnProt > 0)) L.hurtPlayer(dmg, why); }
   L.updateOmnitron = function (dt) {
     if (L.state !== 'game') return;
     for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t += dt; b.m.material.opacity = 0.85 * (1 - b.t / b.life); if (b.t > b.life) { L.scene.remove(b.m); beams.splice(i, 1); } }
@@ -226,11 +251,31 @@
     if (walk && Math.sin(O.ph) * Math.sin(O.ph - dt * 1.2) < 0 && bd < 600) { L.shake = Math.max(L.shake, 0.6 * (1 - bd / 600)); L.snd.stomp && L.snd.stomp({ x: O.x, y: 0, z: O.z }); }
     if (O.rise >= 1) r.gems.forEach((g, k) => { g.rotation.y += dt * 2; g.scale.setScalar(1 + Math.sin(t * 4 + k) * 0.15); });
     r.core.material.color.setHSL((t * 0.2) % 1, 0.6, 0.75); r.aura.intensity = 2.5 + Math.sin(t * 3) * 0.8;
+    if (O.rise >= 1) {
+      const ph = phaseOf();
+      if (ph !== (O.phase || 1)) {
+        O.phase = ph;
+        if (L.atHome && L.atHome()) { L.banner(ph === 2 ? '♾️ PHASE 2 – DIE STEINE ERWACHEN' : '♾️ PHASE 3 – DIE HÜLLE BRICHT', LINES[ph][0]); setTimeout(() => { if (O && !O.dead) L.msg('♾️ OMNITRON: „' + LINES[ph][1] + '“', 5000); }, 4000); }
+        L.shake = Math.max(L.shake, 2); L.snd.bossRoar && L.snd.bossRoar({ x: O.x, y: 80, z: O.z }); flash(ph === 2 ? 'rgba(160,60,255,.8)' : 'rgba(255,40,200,.8)', 1200);
+        O.atk = null; O.cd = 3;
+        if (ph >= 2) halo(r).visible = true;
+        if (ph >= 3) cracks(r);
+      }
+      if (r.halo && r.halo.visible) { r.halo.rotation.y += dt * (O.phase === 3 ? 1.1 : 0.6); r.halo.userData.st.forEach((m, k) => { const a = k / 6 * 6.283; m.position.set(Math.sin(a) * 62, Math.sin(t * 2 + k) * 6, Math.cos(a) * 62); m.rotation.y += dt * 3; }); }
+      if (r.cracks) r.cracks.forEach((c, k) => { c.material.color.setHSL(0.85 + Math.sin(t * 6 + k) * 0.05, 1, 0.5 + Math.sin(t * 9 + k) * 0.2); });
+      if (O.phase === 3 && Math.random() < dt * 8) L.fx(L.pick(['#ff40ff', '#a040ff', '#ffffff']), O.x + L.rand(-25, 25), L.rand(40, 130), O.z + L.rand(-25, 25), 4, 12, { basic: true, size: 2, life: 0.9 });
+    }
+    if (O.stun > 0) { O.stun -= dt; r.head.rotation.z = Math.sin(t * 6) * 0.3; r.body.rotation.x = 0.25; if (O.stun <= 0) { r.head.rotation.z = 0; r.body.rotation.x = 0; } }
+    if (O.slowT > 0) { O.slowT -= dt; L.timeScale = 0.55; if (O.slowT <= 0) L.timeScale = 1; }
+    if (O.pull) { O.pull.t -= dt; const pl = O.pull; if (L.atHome && L.atHome() && P.alive && !P.vehicle) { const dx = pl.x - P.x, dz = pl.z - P.z, d = Math.hypot(dx, dz) || 1; if (d < 140) { const k = 7 * dt * (1 - d / 160); P.x += dx / d * k * 10; P.z += dz / d * k * 10; } if (d < 10 && Math.random() < dt * 3) hurtAll(12, 'Vom Raum-Stein zerquetscht'); }
+      if (Math.random() < dt * 30) { const a = Math.random() * 6.283, rr = 20 + Math.random() * 120; L.fx('#4a7aff', pl.x + Math.sin(a) * rr, 1 + Math.random() * 20, pl.z + Math.cos(a) * rr, 2, 6, { basic: true, size: 1, life: 0.5 }); }
+      if (pl.t <= 0) O.pull = null; }
     r.root.position.set(O.x, 650 * Math.pow(1 - O.rise, 2), O.z);
     if (O.rise < 1) r.gems.forEach((g, k) => { g.scale.setScalar(O.rise > 0.3 + k * 0.1 ? 1 : 0.01); }); r.root.rotation.y = O.yaw;
     // Angriffe
-    O.cd -= dt;
-    if (!O.atk && O.cd <= 0 && tg && O.rise >= 1) { O.atk = ['laser', 'stomp', 'stones'][Math.floor(Math.random() * 3)]; O.atkT = 0; O.tx = tg.x; O.tz = tg.z; if (L.atHome && L.atHome()) L.msg(O.atk === 'laser' ? '🔴 Omnitron lädt seine Augenlaser!' : O.atk === 'stomp' ? '💥 Omnitron hebt den Fuß – spring oder lauf weg!' : '💎 Die Steine leuchten – Stein-Regen!', 2000); }
+    O.cd -= dt * (O.phase === 3 ? 1.6 : O.phase === 2 ? 1.25 : 1);
+    if (O.stun > 0) O.cd = Math.max(O.cd, 1);
+    if (!O.atk && O.cd <= 0 && tg && O.rise >= 1) { const pool = O.phase === 3 ? ['laser', 'stomp', 'stones', 'snap', 'pull', 'time', 'snap'] : O.phase === 2 ? ['laser', 'stomp', 'stones', 'pull', 'time', 'snap'] : ['laser', 'stomp', 'stones']; O.atk = L.pick(pool); O.snapDmg = 0; O.atkT = 0; O.tx = tg.x; O.tz = tg.z; if (L.atHome && L.atHome()) L.msg(O.atk === 'laser' ? '🔴 Omnitron lädt seine Augenlaser!' : O.atk === 'stomp' ? '💥 Omnitron hebt den Fuß – spring oder lauf weg!' : O.atk === 'snap' ? '✋ OMNITRON WILL SCHNIPPEN! Triff ihn schnell mit dem 🧤 Handschuh, um ihn zu unterbrechen!' : O.atk === 'pull' ? '🔵 Der Raum-Stein zieht alles an – lauf dagegen!' : O.atk === 'time' ? '🟢 Der Zeit-Stein verlangsamt die Welt …' : '💎 Die Steine leuchten – Stein-Regen!', O.atk === 'snap' ? 4000 : 2000); }
     if (O.atk) {
       O.atkT += dt; const at = O.atkT;
       if (O.atk === 'laser') {
@@ -241,14 +286,34 @@
         r.legs[0].lg.rotation.x = at < 1.3 ? -0.7 * (at / 1.3) : -0.7 + Math.min(1, (at - 1.3) / 0.2) * 0.7;
         if (at > 1.5 && !O.hitDone) { O.hitDone = true; L.shake = Math.max(L.shake, 2); L.snd.stomp && L.snd.stomp({ x: O.x, y: 0, z: O.z }); for (let k = 0; k < 30; k++) { const a = k / 30 * 6.283; L.fx('#8a7a60', O.x + Math.sin(a) * 60, 2, O.z + Math.cos(a) * 60, 4, 14, { size: 2, life: 1.2 }); } hurtNear(O.x, O.z, 110, 55, 'Von Omnitrons Stampf-Welle zerschmettert'); }
         if (at > 2.5) { O.atk = null; O.hitDone = false; O.cd = 6; }
+      } else if (O.atk === 'snap') {
+        const R0 = r.arms[1];
+        R0.ar.rotation.x = -Math.min(2.6, at * 1.2); R0.fo.rotation.x = -0.9; R0.ar.rotation.z = -0.3;
+        r.gems.forEach((g) => g.scale.setScalar(1 + Math.min(1.5, at * 0.4)));
+        if (Math.random() < dt * 20) L.fx(L.pick(['#ff2a2a', '#ffd020', '#2a7aff', '#30e070', '#a040ff', '#ff8a20']), O.x + L.rand(-30, 30), 9.6 * SC + L.rand(-20, 30), O.z + L.rand(-30, 30), 4, 10, { basic: true, size: 2, life: 0.7 });
+        if ((O.snapDmg || 0) > 2200) { O.atk = null; O.cd = 6; O.stun = 5; L.shake = Math.max(L.shake, 1.5); flash('rgba(255,255,255,.7)', 600); if (L.atHome && L.atHome()) L.banner('✋ SCHNIPP UNTERBROCHEN!', 'Omnitron taumelt – 5 Sekunden doppelter Schaden!'); r.gems.forEach((g) => g.scale.setScalar(1)); R0.ar.rotation.z = 0; }
+        else if (at > 4.2) {
+          O.atk = null; O.cd = 7; r.gems.forEach((g) => g.scale.setScalar(1)); R0.ar.rotation.z = 0;
+          L.shake = Math.max(L.shake, 3); flash('rgba(200,80,255,.9)', 1800); L.snd.bossRoar && L.snd.bossRoar({ x: O.x, y: 80, z: O.z });
+          for (let k = 0; k < 60; k++) { const a = k / 60 * 6.283; L.fx('#e0a0ff', O.x + Math.sin(a) * 150, 4, O.z + Math.cos(a) * 150, 6, 30, { basic: true, size: 3, life: 1.6 }); }
+          hurtAll(O.phase === 3 ? 45 : 35, 'Von Omnitrons Schnipp zerrissen'); if (L.atHome && L.atHome()) L.msg('✋ *SCHNIPP* – die Wirklichkeit reißt kurz auf …', 3500);
+        }
+      } else if (O.atk === 'pull') {
+        if (at <= dt + 1e-4 && !O.pull) O.pull = { x: O.tx, z: O.tz, t: 4.5 };
+        if (at > 0.1 && at < 4.5 && Math.random() < dt * 6 && O.pull) { const from = new T.Vector3(O.x, 9.6 * SC, O.z); beam(from, new T.Vector3(O.pull.x, 2, O.pull.z), 0x2a7aff, 0.3); }
+        if (at > 5) O.atk = null, O.cd = 5;
+      } else if (O.atk === 'time') {
+        if (at <= dt + 1e-4) { O.slowT = 4; flash('rgba(40,255,140,.45)', 900); }
+        if (at > 1 && at < 4 && Math.random() < dt * 5) { const x = O.tx + L.rand(-30, 30), z = O.tz + L.rand(-30, 30); beam(new T.Vector3(O.x, 6.5 * SC, O.z), new T.Vector3(x, 0.5, z), 0x30e070, 0.4); L.fx('#30e070', x, 1, z, 10, 10, { basic: true, size: 1, life: 0.8 }); hurtNear(x, z, 9, 22, 'Vom Zeit-Stein eingefroren und zersplittert'); }
+        if (at > 4.5) O.atk = null, O.cd = 5;
       } else {
         if (at > 0.8 && Math.random() < dt * 8 && at < 3.5) { const c = L.pick(STONES), x = O.tx + L.rand(-40, 40), z = O.tz + L.rand(-40, 40); const from = new T.Vector3(O.x, 6.5 * SC, O.z); beam(from, new T.Vector3(x, 0.5, z), c, 0.35); L.fx('#' + new T.Color(c).getHexString(), x, 1, z, 12, 12, { basic: true, size: 1, life: 0.8 }); hurtNear(x, z, 10, 30, 'Von einem Unendlichkeits-Stein getroffen'); }
         if (at > 4) { O.atk = null; O.cd = 6; }
       }
     }
   };
-  function clear() { if (O) { if (O.rift) L.scene.remove(O.rift); if (O.hulk) { L.scene.remove(O.hulk.H.root); if (O.hulk.flung) L.scene.remove(O.hulk.flung.m); } if (O.crater) L.scene.remove(O.crater); L.scene.remove(O.rig.root); O = null; L.omni = null; } for (const b of beams) L.scene.remove(b.m); beams.length = 0; }
-  const oue = L.updateEnv; L.updateEnv = function () { const res = oue.apply(this, arguments); if (L._clearFilm && O && O.hulk && L.scene.fog) { L.scene.fog.near = 3000; L.scene.fog.far = 14000; } if (L._clearFilm && !O && !L._omniFinale && L.cine == null) L._clearFilm = !!O; return res; };
+  function clear() { if (O && O.slowT > 0) L.timeScale = 1; if (O) { if (O.rift) L.scene.remove(O.rift); if (O.hulk) { L.scene.remove(O.hulk.H.root); if (O.hulk.flung) L.scene.remove(O.hulk.flung.m); } if (O.crater) L.scene.remove(O.crater); L.scene.remove(O.rig.root); O = null; L.omni = null; } for (const b of beams) L.scene.remove(b.m); beams.length = 0; }
+  const PURP = new T.Color(0x6a2aa8); const oue = L.updateEnv; L.updateEnv = function () { const res = oue.apply(this, arguments); if (O && !O.dead && L.scene.fog && L.atHome && L.atHome()) L.scene.fog.color.lerp(PURP, 0.35 * O.rise * (O.phase === 3 ? 1.4 : 1)); if (L._clearFilm && O && O.hulk && L.scene.fog) { L.scene.fog.near = 3000; L.scene.fog.far = 14000; } if (L._clearFilm && !O && !L._omniFinale && L.cine == null) L._clearFilm = !!O; return res; };
   L.omniTargets = () => (O && !O.dead && L.atHome && L.atHome() ? [O] : []);
   L.omniText = () => (O && !O.dead ? '♾️ OMNITRON ist da – nur der Ewigkeitshandschuh hilft · noch ' + L.fmt(O.life) : '♾️ Omnitron kommt in ' + L.fmt(clock));
   L.clearOmnitron = function () { clear(); clock = EVERY; };
