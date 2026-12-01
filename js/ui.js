@@ -201,7 +201,7 @@
     for (const t of L.tornados || []) { const [x, y] = toM(L.clamp(t.x, P.x - 200, P.x + 200), L.clamp(t.z, P.z - 200, P.z + 200)); g.font = '20px sans-serif'; g.fillText('🌪️', x, y); }
     drawTsu(g, toM);
     for (const fr of L.remotes.values()) {
-      if (!fr.inRound || fr.gone) continue;
+      if (!fr.inRound || fr.gone || (L.hsHide && L.hsHide(fr))) continue;
       const [fx, fy] = toM(L.clamp(fr.x, P.x - 200, P.x + 200), L.clamp(fr.z, P.z - 200, P.z + 200));
       arrow(g, fx, fy, fr.yaw, 8, fr.alive ? L.mp.color(fr.pid) : '#777');
     }
@@ -279,7 +279,7 @@
     if (L.TOWER) { const [x, y] = toM(L.TOWER.x, L.TOWER.z); g.font = '28px sans-serif'; g.fillText(L.towerSafe() ? '🗼' : '💥', x, y); g.font = 'bold 13px sans-serif'; g.fillStyle = L.towerSafe() ? '#7cf' : '#f66'; g.fillText(L.towerSafe() ? 'SICHERER TURM' : 'TURM ZERSTÖRT', x, y + 22); }
     if (L.heli) { const [x, y] = toM(L.heli.x, L.heli.z); g.font = '20px sans-serif'; g.fillText('🚁', x, y); }
     for (const fr of L.remotes.values()) {
-      if (!fr.inRound || fr.gone) continue;
+      if (!fr.inRound || fr.gone || (L.hsHide && L.hsHide(fr))) continue;
       const [fx, fy] = toM(fr.x, fr.z), col = L.mp.color(fr.pid);
       arrow(g, fx, fy, fr.yaw, 10, fr.alive ? col : '#777');
       g.font = 'bold 13px Oswald, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(fr.name, fx + 1, fy - 13); g.fillStyle = col; g.fillText(fr.name, fx, fy - 14);

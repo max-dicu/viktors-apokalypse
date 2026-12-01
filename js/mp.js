@@ -187,6 +187,7 @@
     const admin = app && ((app.special === 'waechter' && L.waechterOk && L.waechterOk(app)) || (app.special === 'h_beyza' && typeof app.hk === 'string' && L.hash53(app.hk) === '27s0vmuhiy5'));
     const tag = nameTag(admin ? '🛡️ ADMIN · ' + name : name, admin ? '#ffd040' : mp.color(pid)); tag.position.y = 2.2; rig.root.add(tag);
     const r = { kind: 'remote', key: 'remote' + pid, pid, rig, name, app, x: 0, y: 0, z: 0, yaw: 0, nx: 0, ny: 0, nz: 0, nyaw: 0, alive: true, inRound: false, gone: false, stance: 'stand', moving: false, inVeh: false, vehId: 0, seat: 0, flash: false, hp: 100, st: { mode: 'walk' }, held: null, got: false, dead: false, acc: 0 };
+    r.tag = tag;
     RM.set(pid, r);
     return r;
   }
@@ -224,6 +225,7 @@
       rig.root.rotation.set(0, v.yaw, 0); rig.root.rotateZ(-v.lean);
     } else { rig.root.position.set(R.x, R.y, R.z); rig.root.rotation.set(0, R.yaw, 0); if (rig.heroId === 'koloss') rig.root.scale.setScalar(1.55 * (R.hs || 1)); }
     if (L.backLevelNow && L.inBack && L.inBack(R.x) && (R.blv !== undefined ? R.blv : -1) !== L.backLevelNow()) rig.root.visible = false;
+    if (R.tag) R.tag.visible = !(L.hsHide && L.hsHide(R));
     L.setHeld(rig, v ? null : R.held);
     L.animHuman(rig, R.st || { mode: 'walk' });
   }
@@ -377,6 +379,7 @@
         L.fx('#6a5a40', m.x, 0.5, m.z, 20, 12, { size: 0.4, life: 1.5 });
         break;
       case 'msg': L.msg(String(m.text)); break;
+      case 'hs': if (L.hsMsg) L.hsMsg(m, from); break;
       case 'kc': if (!host && L.gotKillCoins) L.gotKillCoins(m.n); break;
       case 'fw': if (L.fwRemote) L.fwRemote(m); break;
       case 'portal': if (L.portalRemote) L.portalRemote(m); break;

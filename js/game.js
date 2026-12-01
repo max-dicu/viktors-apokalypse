@@ -1759,7 +1759,7 @@
     }
     m.calmT = (m.calmT || 0) - dt; m.callCd = (m.callCd || 0) - dt;
     // friedliche Welt: jagt niemanden, solange es nicht angegriffen wurde
-    const peaceful = !!(m.isl && m.isl.peace && !((m.angryT = (m.angryT || 0) - dt) > 0));
+    const peaceful = !!(L.hsPeace || (m.isl && m.isl.peace && !((m.angryT = (m.angryT || 0) - dt) > 0)));
     if (peaceful && (m.state === 'chase' || m.state === 'investigate' || m.state === 'attack' || m.alertT > 0)) { m.state = 'wander'; m.prey = null; m.alertT = 0; m.timer = 0; m.tx = m.x; m.tz = m.z; }
     else if (m.isl && m.isl.peace && m.angryT > 0 && m.prey && !m.prey.dead && m.prey.alive !== false && m.state !== 'attack' && L.dist(m.x, m.z, m.prey.x, m.prey.z) < 120) { m.state = 'chase'; m.tx = m.prey.x; m.tz = m.prey.z; m.timer = 2; m.alertT = 0; }
     // Raserei, solange GROSSE MAMA da ist: alle stürmen auf den nächsten Spieler zu
@@ -3239,6 +3239,7 @@
     if (L.updateIslandBosses) L.updateIslandBosses(dt);
     if (L.updateDimBoss) L.updateDimBoss(dt);
     if (L.updatePolice) L.updatePolice(dt);
+    if (L.updateHideSeek) L.updateHideSeek(dt);
     if (L.updateCrates) L.updateCrates(dt);
     if (L.updateMoon) L.updateMoon(dt);
     if (L.updateTentacles) L.updateTentacles(dt);

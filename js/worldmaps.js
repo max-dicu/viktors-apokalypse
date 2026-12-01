@@ -118,7 +118,7 @@
   function sameWorld(x, z) { return L.worldOf ? L.worldOf(x, z) === L.worldOf(P.x, P.z) : true; }
   function players(g, toM, big) {
     for (const fr of (L.remotes ? L.remotes.values() : [])) {
-      if (!fr.inRound || fr.gone || !sameWorld(fr.x, fr.z)) continue;
+      if (!fr.inRound || fr.gone || !sameWorld(fr.x, fr.z) || (L.hsHide && L.hsHide(fr))) continue;
       const [fx, fy] = toM(fr.x, fr.z), col = L.mp && L.mp.color ? L.mp.color(fr.pid) : '#8cf';
       arrow(g, fx, fy, fr.yaw, big ? 10 : 8, fr.alive ? col : '#777');
       if (big) { g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(fr.name, fx + 1, fy - 13); g.fillStyle = col; g.fillText(fr.name, fx, fy - 14); }
