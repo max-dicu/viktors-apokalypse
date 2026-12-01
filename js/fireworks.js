@@ -48,6 +48,7 @@
     const mat = new T.PointsMaterial({ size: (o.size || 1.6) * 2.8, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, blending: T.NormalBlending, alphaTest: 0.02, fog: false, sizeAttenuation: true });
     const pts = new T.Points(geo, mat); pts.frustumCulled = false; L.scene.add(pts);
     const vel = dirs.map((d) => d.clone().multiplyScalar(o.speed * (0.85 + Math.random() * 0.3)));
+    if (bursts.length > 45) { const o = bursts.shift(); L.scene.remove(o.pts); o.geo.dispose(); }
     bursts.push({ pts, geo, mat, vel, size0: mat.size, t: 0, life: o.life || 2.4, grav: o.grav === undefined ? 5 : o.grav, drag: o.drag || 1.6, twinkle: !!o.twinkle });
   }
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -185,7 +186,7 @@
       b.geo.attributes.position.needsUpdate = true;
       const f = b.t / b.life; b.mat.opacity = f < 0.7 ? 1 : Math.max(0, 1 - (f - 0.7) / 0.3);
       if (b.twinkle && f > 0.4) b.mat.size = b.size0 * (0.7 + Math.random() * 0.6);
-      if (b.t >= b.life) { L.scene.remove(b.pts); b.geo.dispose(); b.mat.dispose(); bursts.splice(i, 1); }
+      if (b.t >= b.life) { L.scene.remove(b.pts); b.geo.dispose(); bursts.splice(i, 1); }
     }
     for (let i = texts.length - 1; i >= 0; i--) {
       const s = texts[i]; s.t += dt; s.grp.quaternion.copy(L.camera.quaternion);

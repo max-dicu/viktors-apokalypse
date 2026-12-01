@@ -6,6 +6,7 @@
   const L = window.L, T = THREE, P = L.player;
   // Aussehen pro Welt: dichte (Halme pro m²), Höhe, Farben (unten → oben), Blumen
   const ST = {
+    homeWinter: { d: 2.2, h: [0.12, 0.32], c: [[0.55, 0.52, 0.38], [0.78, 0.8, 0.78], [0.96, 0.98, 1]], wind: 0.35 },
     home: { d: 9, h: [0.3, 0.7], c: [[0.2, 0.4, 0.1], [0.36, 0.6, 0.18], [0.5, 0.7, 0.24]], wind: 1 },
     fairy: { d: 9, h: [0.4, 0.85], c: [[0.3, 0.55, 0.22], [0.55, 0.85, 0.4], [0.7, 0.9, 0.5]], wind: 0.8, fl: [0xff9ad8, 0xffffff, 0xc8a0ff, 0xfff080], flP: 0.05 },
     oma: { d: 8.5, h: [0.3, 0.65], c: [[0.22, 0.45, 0.14], [0.45, 0.72, 0.3], [0.58, 0.78, 0.32]], wind: 0.9, fl: [0xff6a8a, 0xffffff, 0xffe040, 0xa070ff], flP: 0.06 },
@@ -26,7 +27,7 @@
   };
   function styleAt(x, z) {
     const w = L.worldOf ? L.worldOf(x, z) : 'home';
-    if (w === 'home') return ST.home;
+    if (w === 'home') return L.SEASON && L.SEASON.id === 'winter' ? null : ST.home;
     if (w === 'fairy') return ST.fairy;
     if (w === 'back' || w === 'jupiter' || w === 'moon') return null;
     if (w === 'dim') return L.dimLand && L.dimLand(x, z) ? ST.dim : null;

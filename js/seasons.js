@@ -43,9 +43,9 @@
       col.needsUpdate = true;
     }
     if (id === 'winter') {
-      tintInst(L.instLeafy, (cc) => cc.lerp(snow, 0.7));
-      tintInst(L.instPine, (cc) => cc.lerp(snow, 0.45));
-      tintInst(L.instRoof, (cc) => cc.lerp(snow, 0.75));
+      tintInst(L.instLeafy, (cc, i) => cc.lerp(snow, i % 3 ? 0.9 : 0.8));
+      tintInst(L.instPine, (cc) => cc.lerp(snow, 0.32));
+      tintInst(L.instRoof, (cc) => cc.lerp(snow, 0.88));
       winterDeco();
     } else if (id === 'herbst') {
       tintInst(L.instLeafy, (cc, i) => cc.set(AUT[(i * 7) % AUT.length]));

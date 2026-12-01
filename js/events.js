@@ -25,6 +25,7 @@
     if (t.m === 1 && t.d === 1 && t.h === 0) out.neujahr = true;
     if (t.m === 12 && t.d >= 24 && t.d <= 26) out.weihnachten = true;
     if (t.m === 4 && t.d === 21) out.geburtstag = true;
+    if (t.y === 2026 && t.m === 12 && t.d === 10) { out.geburtstag = true; out.viktor = true; }
     const E = easter(t.y), day = Date.UTC(t.y, t.m - 1, t.d), es = Date.UTC(t.y, E.m - 1, E.d), diff = Math.round((day - es) / 864e5);
     if (diff >= -2 && diff <= 1) out.ostern = true;
     return out;
@@ -131,7 +132,7 @@
 
   // ---------- Geburtstag (21.4.) ----------
   let party = null;
-  function buildParty() {
+  function buildParty(vik) {
     const g = new T.Group(); L.scene.add(g);
     const N = 260, balls = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshLambertMaterial(), N), strs = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: 0xeeeeee }), N);
     const o = new T.Object3D(), c = new T.Color(), COLS = ['#ff3a5a', '#3aa0ff', '#ffd040', '#3aff8a', '#c060ff', '#ff8a20', '#ff6ad0'];
@@ -151,7 +152,7 @@
     for (const [r, h, col] of tiers) { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 28), L.mat(col)); m.position.y = yy + h / 2; m.castShadow = true; cake.add(m); const icing = new T.Mesh(new T.TorusGeometry(r, 0.25, 6, 28), L.mat('#ff5a8a')); icing.rotation.x = Math.PI / 2; icing.position.y = yy + h; cake.add(icing); yy += h; }
     const flames = [];
     for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, cnd = new T.Mesh(L.GEO.cyl, L.mat(COLS[k % COLS.length])); cnd.scale.set(0.15, 1.2, 0.15); cnd.position.set(Math.sin(a) * 2.2, yy + 0.6, Math.cos(a) * 2.2); cake.add(cnd); const fl = new T.Mesh(L.GEO.sph, new T.MeshBasicMaterial({ color: 0xffb020 })); fl.scale.set(0.16, 0.3, 0.16); fl.position.set(cnd.position.x, yy + 1.45, cnd.position.z); cake.add(fl); flames.push(fl); }
-    const sign = new T.Sprite(new T.SpriteMaterial({ map: L.textTex('🎂 ALLES GUTE ZUM GEBURTSTAG! 🎉', 1024, 120, '#c02a6a', '#ffffff', 'bold 58px Arial'), depthTest: true }));
+    const sign = new T.Sprite(new T.SpriteMaterial({ map: L.textTex(vik ? '🎂 ALLES GUTE ZUM GEBURTSTAG, VIKTOR! 🎉' : '🎂 ALLES GUTE ZUM GEBURTSTAG! 🎉', 1024, 120, '#c02a6a', '#ffffff', 'bold 58px Arial'), depthTest: true }));
     sign.scale.set(18, 2.1, 1); sign.position.y = yy + 5; cake.add(sign);
     return { g, balls, strs, flames, t: 0 };
   }
@@ -166,7 +167,7 @@
       // Ostereier: jedes Jahr neue Verstecke
       if (state.ostern && (!eggs || eggYear !== t.y) && L.buildings && L.instLeafy) buildEggs(t.y);
       if (!state.ostern && eggs) clearEggs();
-      if (state.geburtstag && !party && L.TOWER) party = buildParty();
+      if (state.geburtstag && !party && L.TOWER) party = buildParty(state.viktor);
       if (!state.geburtstag && party) { L.scene.remove(party.g); party = null; }
       state.year = t.y;
     }
@@ -178,7 +179,8 @@
     else if (state.silvester && home) say('sv', '🎇 SILVESTER!', 'Heute gibt es Feuerwerk – um Mitternacht das große Feuerwerk!');
     if (state.weihnachten && home) say('wn', '🎄 FROHE WEIHNACHTEN!', 'Schau in den Himmel – dort stehen Verse aus der Weihnachtsgeschichte.');
     if (state.ostern && home) say('os', '🐣 FROHE OSTERN!', EGG_N + ' große Ostereier sind versteckt – jedes bringt 1000 Münzen! (' + found().length + ' gefunden)');
-    if (state.geburtstag && home) say('gb', '🎂 ALLES GUTE ZUM GEBURTSTAG!', 'Heute ist der 21. April – die ganze Stadt feiert!');
+    if (state.viktor) say('gbv', '🎂 ALLES GUTE ZUM GEBURTSTAG, VIKTOR!', 'Heute ist Viktors Geburtstag – die ganze Welt feiert mit Luftballons, Torte und Feuerwerk!');
+    else if (state.geburtstag && home) say('gb', '🎂 ALLES GUTE ZUM GEBURTSTAG!', 'Heute ist der 21. April – die ganze Stadt feiert!');
     if (!home) return;
     // Neujahr 0–1 Uhr: Nacht + großes Feuerwerk
     if (state.neujahr) {
@@ -203,7 +205,7 @@
       for (const f of party.flames) f.scale.y = 0.3 * (0.8 + Math.random() * 0.4);
       if (Math.random() < dt * 14) L.fx(['#ff3a5a', '#3aa0ff', '#ffd040', '#3aff8a', '#c060ff'][Math.floor(Math.random() * 5)], P.x + R(-15, 15), (P.y || 0) + R(6, 12), P.z + R(-15, 15), 1, 1, { basic: true, size: 0.14, life: 4, g: 0.5 });
       birthT -= dt;
-      if (birthT <= 0) { birthT = 45; const s = skySpot(130, 70); L.fwSkyText && L.fwSkyText(s.x, s.y, s.z, '🎂 Alles Gute zum Geburtstag! 🎉', { max: 60, width: 90, gentle: true, life: 14 }); for (let k = 0; k < 4; k++) setTimeout(() => fwNear(['kugel', 'herz', 'ring'], 120), k * 700); }
+      if (birthT <= 0) { birthT = 45; const s = skySpot(130, 70); L.fwSkyText && L.fwSkyText(s.x, s.y, s.z, state.viktor ? '🎂 Alles Gute zum Geburtstag, Viktor! 🎉' : '🎂 Alles Gute zum Geburtstag! 🎉', { max: 60, width: 90, gentle: true, life: 14 }); for (let k = 0; k < 4; k++) setTimeout(() => fwNear(['kugel', 'herz', 'ring'], 120), k * 700); }
     }
   };
   L.clearEvents = function () { told = {}; fwT = 3; verseT = 6; birthT = 4; };

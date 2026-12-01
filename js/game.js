@@ -709,9 +709,9 @@
     let mx = sy * fIn - cy * rIn, mz = cy * fIn + sy * rIn;
     const ml = Math.hypot(mx, mz) || 1; mx /= ml; mz /= ml;
     if (!P.air && P.knockT <= 0) {
-      const k = Math.min(1, dt * 14);
+      const onIce = L.iceAt && L.iceAt(P.x, P.z), k = Math.min(1, dt * (onIce ? 1.4 : 14));
       P.vx += (mx * spd - P.vx) * k; P.vz += (mz * spd - P.vz) * k;
-    } else if (!P.air) { P.vx *= 1 - Math.min(1, dt * 5); P.vz *= 1 - Math.min(1, dt * 5); }
+    } else if (!P.air) { const fr = L.iceAt && L.iceAt(P.x, P.z) ? 0.4 : 5; P.vx *= 1 - Math.min(1, dt * fr); P.vz *= 1 - Math.min(1, dt * fr); }
     P.knockT -= dt;
     if (sprint) P.stam = Math.max(0, P.stam - (L.frenzy ? 8 : 16) * dt); else P.stam = Math.min(100, P.stam + (P.stance === 'stand' ? 11 : 15) * dt);
     // Schwimmen kostet Kraft – ohne Kraft ertrinkt man
@@ -1374,7 +1374,7 @@
     v.speed = Vx * fx + Vz * fz;
     let lat = Vx * rx + Vz * rz;
     // Haftung der Reifen: normal hoch, mit Handbremse sehr gering (= Drift)
-    const grip = hb ? 2.4 : (spd > 14 && Math.abs(v.steer) > 0.85 ? 4.5 : 8);
+    const grip = (hb ? 2.4 : (spd > 14 && Math.abs(v.steer) > 0.85 ? 4.5 : 8)) * (L.iceAt && L.iceAt(v.x, v.z) ? 0.18 : 1);
     lat *= Math.exp(-grip * dt);
     if (!hb && Math.abs(lat) > 0.5) v.speed += Math.sign(v.speed) * Math.abs(lat) * 0.15 * grip * dt * 0.3;
     v.lat = lat;
