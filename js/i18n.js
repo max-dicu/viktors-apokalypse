@@ -122,9 +122,40 @@
   }
   function pick() {
     const p = document.createElement('div'); p.id = 'langPick';
-    p.innerHTML = '<h1>🌍 Choose your language</h1><button data-l="de">🇩🇪 Deutsch</button><button data-l="en">🇬🇧 English</button><button data-l="ro">🇷🇴 Română</button><button data-l="bg">🇧🇬 Български</button><button data-l="tr">🇹🇷 Türkçe</button><button data-l="ru">🇷🇺 Русский</button>';
+    const st = document.createElement('style');
+    st.textContent = `#langPick{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:16px;background:radial-gradient(ellipse at 50% 120%,#3a0606 0%,#100202 45%,#000 75%)!important;color:#e8dcc8;font-family:Georgia,serif;flex-direction:column!important;flex-wrap:nowrap!important}#langPick h1{width:auto!important}
+#langPick .lp-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}#langPick .lp-fog{position:absolute;inset:-20%;pointer-events:none;background:radial-gradient(closest-side,rgba(120,20,20,.18),transparent),radial-gradient(closest-side at 30% 60%,rgba(80,80,90,.18),transparent);animation:lpFog 14s ease-in-out infinite alternate}
+@keyframes lpFog{to{transform:translate(6%,-4%) scale(1.1)}}
+#langPick .lp-stilt{position:absolute;bottom:0;left:-20%;width:90px;height:72vh;pointer-events:none;opacity:.22;animation:lpWalk 38s linear infinite}
+#langPick .lp-stilt i{position:absolute;background:#000;display:block}
+@keyframes lpWalk{to{left:120%}}
+#langPick .lp-eye{position:absolute;width:8px;height:3px;background:#ff2020;box-shadow:0 0 12px #ff2020;border-radius:2px;animation:lpBlink 5s infinite}
+@keyframes lpBlink{0%,92%,100%{opacity:1}95%{opacity:0}}
+#langPick h1{position:relative;margin:0;font:900 clamp(30px,7vw,64px) Impact,'Arial Black',sans-serif;letter-spacing:4px;color:#d8cfc0;text-shadow:0 0 18px rgba(200,0,0,.55),3px 3px 0 #300;animation:lpFlick 4s infinite}
+@keyframes lpFlick{0%,89%,93%,100%{opacity:1}90%,92%{opacity:.35}}
+#langPick .lp-sub{position:relative;font-style:italic;letter-spacing:6px;color:#a02a2a;margin:6px 0 22px;min-height:22px;font-size:clamp(14px,2.4vw,20px)}
+#langPick .lp-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,220px));gap:14px}
+#langPick button{width:auto;margin:0;border-radius:0;position:relative;font:700 21px Georgia,serif;color:#1c1610;background:#d8ccb0;border:0;padding:14px 10px 12px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.7);clip-path:polygon(0 4%,8% 0,30% 3%,55% 0,80% 4%,100% 1%,98% 30%,100% 62%,97% 100%,70% 96%,42% 100%,15% 97%,0 100%,2% 60%);transition:transform .15s}
+#langPick button:nth-child(odd){transform:rotate(-1.5deg)}#langPick button:nth-child(even){transform:rotate(1.2deg)}
+#langPick button::after{content:'';position:absolute;left:10%;right:10%;bottom:6px;height:2px;background:#8a1010;opacity:.0;transition:opacity .15s}
+#langPick button:hover,#langPick button:focus-visible{transform:scale(1.06) rotate(0);outline:none;background:#ece0c4}
+#langPick button:hover::after,#langPick button.lp-cur::after{opacity:.9}
+#langPick button.lp-cur{box-shadow:0 0 0 3px #8a1010,0 6px 16px rgba(0,0,0,.7)}
+#langPick .lp-drip{position:absolute;top:-2px;right:14%;width:5px;height:16px;background:#7a0a0a;border-radius:0 0 3px 3px}
+@media (max-width:640px){#langPick .lp-grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#langPick button{font-size:18px}}
+@media (max-height:480px){#langPick h1{font-size:30px}#langPick .lp-sub{margin:2px 0 10px}#langPick button{padding:9px 6px;font-size:16px}}`;
+    p.appendChild(st);
+    const W = (cls, css) => '<i style="' + css + '"></i>';
+    p.insertAdjacentHTML('beforeend', '<div class="lp-bg"><div class="lp-fog"></div><div class="lp-stilt">' + W(0, 'left:40px;top:6%;width:14px;height:16%') + W(0, 'left:30px;top:21%;width:34px;height:10%') + W(0, 'left:34px;top:30%;width:4px;height:70%;transform:rotate(4deg)') + W(0, 'left:56px;top:30%;width:4px;height:70%;transform:rotate(-5deg)') + W(0, 'left:22px;top:22%;width:3px;height:30%;transform:rotate(14deg)') + W(0, 'left:70px;top:22%;width:3px;height:32%;transform:rotate(-12deg)') + '<span class="lp-eye" style="left:42px;top:9%"></span></div></div><h1>VIKTORS APOKALYPSE</h1><div class="lp-sub"></div><div class="lp-grid"></div>');
+    const LG = [['de', '🇩🇪', 'Deutsch'], ['en', '🇬🇧', 'English'], ['ro', '🇷🇴', 'Română'], ['bg', '🇧🇬', 'Български'], ['tr', '🇹🇷', 'Türkçe'], ['ru', '🇷🇺', 'Русский']];
+    let last = 'de'; try { last = localStorage.getItem('leise.lang') || 'de'; } catch (x) { /* egal */ }
+    const g = p.querySelector('.lp-grid');
+    LG.forEach(([id, fl, n], i) => { const bt = document.createElement('button'); bt.dataset.l = id; bt.innerHTML = fl + ' ' + n + (i % 2 ? '<span class="lp-drip"></span>' : ''); if (id === last) bt.className = 'lp-cur'; g.appendChild(bt); });
+    const HEAD = ['Wähle deine Sprache … leise.', 'Choose your language … quietly.', 'Alege-ți limba … în liniște.', 'Избери езика си … тихо.', 'Dilini seç … sessizce.', 'Выбери язык … тихо.'];
+    const sub = p.querySelector('.lp-sub'); let k = 0; sub.textContent = HEAD[0]; const iv = setInterval(() => { if (!p.isConnected) return clearInterval(iv); k = (k + 1) % HEAD.length; sub.textContent = HEAD[k]; }, 1600);
     document.body.appendChild(p);
-    p.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; lang = b.dataset.l; document.documentElement.lang = lang; try { localStorage.setItem('leise.lang', lang); } catch (x) { /* egal */ } p.remove(); translateDom(); intro(() => {}); });
+    setTimeout(() => { const c = p.querySelector('.lp-cur') || p.querySelector('button'); if (c) c.focus(); }, 50);
+    p.addEventListener('click', (e) => { const bt = e.target.closest('button'); if (!bt) return; lang = bt.dataset.l; document.documentElement.lang = lang; try { localStorage.setItem('leise.lang', lang); localStorage.setItem('lang.last', lang); } catch (x) { /* egal */ } p.remove(); translateDom(); intro(() => {}); });
   }
   L.translateDom = translateDom;
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', pick); else pick();
