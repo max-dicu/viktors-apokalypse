@@ -325,7 +325,8 @@
       if (b.mine) {
         for (const tg of SP.targets) { if (!tg.alive || !tg.alive()) continue; const tp = tg.pos(); if (tv.subVectors(tp, b.pos).length() < tg.r + step) { tg.hit(b.dmg, b); hit = true; break; } }
         if (!hit) for (const c of W.comets) if (c.pos.distanceTo(b.pos) < c.r + 4) { c.hp -= b.dmg; hit = true; if (c.hp <= 0) { boom(c.pos, 6, '#a0e0ff'); c.dead = true; } break; }
-      } else if (SP.mode === 'fly' && b.pos.distanceTo(ship.pos) < 9) { damage(b.dmg, 'Von einem Alien-Laser getroffen'); hit = true; }
+      } else if (!b.vis && SP.mode === 'fly' && b.pos.distanceTo(ship.pos) < 9) { damage(b.dmg, 'Von einem Alien-Laser getroffen'); hit = true; }
+      if (b.vis && !b.mine) hit = false;
       if (hit) emit(b.pos, V3(0, 0, 0), b.mine ? '#a0f0ff' : '#a0ff60', .3, 20);
       if (hit || b.life <= 0) { scene.remove(b.m); b.m.material.dispose(); W.bolts.splice(i, 1); }
     }
@@ -435,7 +436,7 @@
     if ((L.mouse.left || k.Space || touch.fire) && ship.fireCd <= 0 && ship.mesh) {
       ship.fireCd = def.laser.rate;
       const aim = aimPoint();
-      for (const gp of ship.mesh.userData.guns) { const o = gp.clone().applyQuaternion(ship.q).add(ship.pos); fireBolt(o, aim.clone().sub(o), 2400, def.laser.col, def.laser.dmg, true); }
+      for (const gp of ship.mesh.userData.guns) { const o = gp.clone().applyQuaternion(ship.q).add(ship.pos); fireBolt(o, aim.clone().sub(o), 2400, def.laser.col, def.laser.dmg, true); if (SP.netShot) SP.netShot(o, aim.clone().sub(o), def.laser.col); }
       L.tn && L.tn({ f: 1400, fTo: 300, dur: .09, type: 'sawtooth', vol: .05 });
     }
     // Schild lädt nach
@@ -558,7 +559,7 @@
   SP.enterSpaceMode = enterSpaceMode;
   // zurück ins normale Spiel (gelandet, gestorben, Mond …)
   function leaveSpace(where) {
-    SP.active = false; SP.mode = null; hudEl.hidden = true; tEl.style.display = 'none'; document.getElementById('hud').hidden = false; mapEl.style.display = 'none';
+    SP.active = false; SP.mode = null; L.spaceBlock = false; if (SP.netOff) SP.netOff(); hudEl.hidden = true; tEl.style.display = 'none'; document.getElementById('hud').hidden = false; mapEl.style.display = 'none';
     if (SP.onLeave) SP.onLeave();
     for (const b of W.bolts) scene.remove(b.m); W.bolts.length = 0;
     if (P.rig) { if (P.rig.root.parent !== L.scene) L.scene.add(P.rig.root); P.rig.root.visible = true; }
@@ -705,12 +706,20 @@
   // ---------- Einhängen in die Hauptschleife ----------
   function hook() {
   const oug = L.updateGame;
-  L.updateGame = function (dt, t) { if (SP.active) { try { update(Math.min(dt, .05)); } catch (e) { console.error(e); } return; } return oug(dt, t); };
+  L.updateGame = function (dt, t) {
+    if (SP.active) {
+      // Mehrspieler: Welt und Netz laufen weiter, aber deine Figur auf der Erde ist geparkt und unverwundbar
+      if (L.net && L.net.role !== 'solo') { L.spaceBlock = true; P.spawnProt = Math.max(P.spawnProt || 0, 5); try { oug(dt, t); } catch (e) { console.error(e); } }
+      try { update(Math.min(dt, .05)); } catch (e) { console.error(e); } if (SP.net) SP.net(dt); return;
+    }
+    L.spaceBlock = false; return oug(dt, t);
+  };
   const orf = L.renderFrame;
   L.renderFrame = function (sc, c) {
     if (!SP.active) return orf ? orf(sc, c) : L.renderer.render(sc, c);
     const r = L.renderer, w = r.domElement.clientWidth || innerWidth, h = r.domElement.clientHeight || innerHeight; if (Math.abs(cam.aspect - w / h) > .001) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    if (SP.mode === 'ascent' || SP.mode === 'descent') { if (cam.parent !== L.scene) L.scene.add(cam); r.render(L.scene, cam); }
+    if ((SP.mode === 'walk' || SP.mode === 'interior') && P.rig) P.rig.root.visible = SP.view !== 'first';
+    if (SP.mode === 'ascent' || SP.mode === 'descent') { if (cam.parent !== L.scene) L.scene.add(cam); if (P.rig) P.rig.root.visible = false; r.render(L.scene, cam); }
     else { if (cam.parent !== scene) scene.add(cam); r.render(scene, cam); }
   };
   const oh = L.ui && L.ui.hud; if (oh) L.ui.hud = function (dt) { if (SP.active) return; return oh.call(this, dt); };

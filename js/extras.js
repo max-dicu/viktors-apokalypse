@@ -23,13 +23,8 @@
   function setup() {
     built = true;
     // begehbares Schiff vor dem Oststrand (Tür im Westen, zum Strand hin)
-    const B = { x: 1540, z: 900, w: 24, d: 110, h: 22.4, poi: 'schiff', id: 77777, doorSide: 'w', ship: true };
-    B.box = L.addBox(B.x - B.w / 2, B.z - B.d / 2, B.x + B.w / 2, B.z + B.d / 2, B.h, 'building');
-    L.buildings.push(B); homeShip = B;
-    const m = shipModel(B.w, B.d, B.h); m.position.set(B.x, 0, B.z); L.scene.add(m);
-    // Laufsteg vom Strand
-    const plank = new T.Mesh(L.GEO.boxB, L.mat('#7a5a3a')); plank.scale.set(B.x - B.w / 2 - 1480, 0.25, 2.4); plank.position.set((1480 + B.x - B.w / 2) / 2, -0.2, L.doorPos(B)); L.scene.add(plank);
-    docks.push({ id: 'home', name: '🏠 Heimat (Altheim)', x: B.x - B.w / 2 + 3, z: L.doorPos(B), sx: B.x, sz: B.z, yaw: 0, model: m, land: { x: 1490, z: L.doorPos(B) } });
+    // Heimat-Anleger: das große 4-Deck-Schiff baut cruise.js
+    docks.push({ id: 'home', name: '🏠 Heimat (Altheim)', x: 1522, z: 900, sx: 1540, sz: 900, yaw: 0, model: null, land: { x: 1488, z: 900 } });
     for (const I of L.ISL) {
       if (I.dim) continue;
       const a = Math.atan2(-I.x, -I.z);
@@ -47,8 +42,8 @@
   }
   // ---------- Ticketschalter ----------
   function nearDock() { for (const d of docks) if (Math.hypot(P.x - d.x, P.z - d.z) < 3.2 && Math.abs(P.y || 0) < 2) return d; return null; }
-  L.cruiseHint = () => (P.vehicle ? null : nearDock() ? 'E: Kreuzfahrt-Ticket – Ziel wählen' : null);
-  L.cruiseInteract = function () {
+  L.cruiseHintOld = () => (P.vehicle ? null : nearDock() ? 'E: Kreuzfahrt-Ticket – Ziel wählen' : null);
+  L.cruiseInteractOld = function () {
     const d = nearDock(); if (!d || P.vehicle) return false;
     openPicker(d); return true;
   };

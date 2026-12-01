@@ -19,7 +19,7 @@
   const nameOf = (pid) => (RM.get(pid) ? RM.get(pid).name : 'Mitspieler');
   const V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
   // Nachrichten, die der Host von einem Mitspieler an alle anderen weiterreicht
-  const FWD = new Set(['ps', 'chat', 'venter', 'vleave', 'done', 'ready', 'shot', 'boom', 'fw', 'glass', 'portal', 'von', 'voff', 'msg', 'vd']);
+  const FWD = new Set(['ps', 'chat', 'venter', 'vleave', 'done', 'ready', 'shot', 'boom', 'fw', 'glass', 'portal', 'von', 'voff', 'msg', 'vd', 'sp', 'spb', 'spz', 'cruise']);
 
   // ---------- Senden ----------
   function rawSend(c, o) { if (c && c.open) { try { c.send(o); } catch (e) { /* Verbindung weg */ } } }
@@ -379,6 +379,8 @@
         L.fx('#6a5a40', m.x, 0.5, m.z, 20, 12, { size: 0.4, life: 1.5 });
         break;
       case 'msg': L.msg(String(m.text)); break;
+      case 'cruise': if (L.cruiseRemote) L.cruiseRemote(m); break;
+      case 'sp': case 'spb': case 'spz': if (L.spaceRemote) L.spaceRemote(m, from); break;
       case 'hs': if (L.hsMsg) L.hsMsg(m, from); break;
       case 'kc': if (!host && L.gotKillCoins) L.gotKillCoins(m.n); break;
       case 'fw': if (L.fwRemote) L.fwRemote(m); break;
@@ -451,7 +453,7 @@
     mp.send({
       t: 'ps', blv: L.backLevelNow ? L.backLevelNow() : -1, hs: L.heroSize ? r2(L.heroSize()) : 1, x: r2(P.x), y: r2(P.y), z: r2(P.z), yaw: r2(P.yaw), st: P.animSt, stance: P.stance,
       moving: Math.hypot(P.vx || 0, P.vz || 0) > 0.4 || !!(v && Math.abs(v.speed) > 0.5),
-      alive: !!P.alive, gone: !!P.gone, held: P.rig ? P.rig.heldType : null, flash: !!P.flash, hp: Math.round(P.hp || 0),
+      alive: !!P.alive, gone: !!P.gone || !!L.spaceBlock, held: P.rig ? P.rig.heldType : null, flash: !!P.flash, hp: Math.round(P.hp || 0),
       veh: v ? (P.seat > 0 ? [v.id, P.seat] : [v.id, r2(v.x), r2(v.z), r2(v.yaw), r2(v.speed), r2(v.steer), Math.round(v.hp), r1(v.alt || 0)]) : 0
     });
   }

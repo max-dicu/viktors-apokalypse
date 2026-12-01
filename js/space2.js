@@ -332,8 +332,8 @@
     Z.atkT = 5; Z.atk = null; Z.portals = [];
     if (Z.ko > 0) openPortals(); else SP.msg('👁 DER ZEUGE sieht dich. Schieß ihn mit deinen Lasern K.O.!', 5000);
   };
-  function zeugeHit(d) {
-    if (Z.ko > 0) return; Z.hp -= d; SP.emit(Z.g.userData.head.getWorldPosition(tv2), V3(0, 0, 0), '#d0a0ff', .4, 40);
+  function zeugeHit(d, remote) {
+    if (Z.ko > 0 || !Z.g) return; if (!remote && SP.netZ) SP.netZ(d); Z.hp -= d; SP.emit(Z.g.userData.head.getWorldPosition(tv2), V3(0, 0, 0), '#d0a0ff', .4, 40);
     if (Z.hp <= 0) { Z.hp = 0; Z.ko = 150; endAttack(); L.banner('💫 DER ZEUGE IST K.O.!', 'Der Spalt öffnet die Tore zu 500 Universen – flieg schnell durch eins! (Q/R: andere Tore)'); openPortals(); L.save.coins = (L.save.coins || 0) + 5000; L.persist(); }
   }
   function endAttack() { if (Z.beam) { SP.U.remove(Z.beam); Z.beam = null; } for (const s of Z.shards) SP.U.remove(s.m); Z.shards.length = 0; for (const w of Z.waves) SP.U.remove(w.m); Z.waves.length = 0; Z.atk = null; }
@@ -510,7 +510,7 @@
   SP.updateAlways = function (dt) {
     if (SP.uni === 'rift' && SP.mode !== 'fly') { /* Zeuge wartet */ }
   };
-  SP.startWalk = startWalk; SP.startBoarding = startBoarding;
+  SP.zeugeHit = zeugeHit; SP.startWalk = startWalk; SP.startBoarding = startBoarding;
   SP.onClearU = function () {
     built.length = 0; clearMons(); Z.g = null; Z.lines = null; Z.portals.length = 0; Z.shards.length = 0; Z.waves.length = 0; Z.beam = null; Z.atk = null;
     for (let i = SP.targets.length - 1; i >= 0; i--) SP.targets.splice(i, 1);

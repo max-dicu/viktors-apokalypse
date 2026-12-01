@@ -322,7 +322,7 @@
     if (L.heroHurt && dmg > 0 && P.alive) L.heroHurt(dmg);
     if (L.heroDmgMul) dmg *= L.heroDmgMul();
     if (L.crashSafe && L.crashSafe()) dmg = Math.min(dmg, Math.max(0, P.hp - 1)); // Roller-Unfall: nicht sterben
-    if (!P.alive || dmg <= 0 || L.cine) return;
+    if (!P.alive || dmg <= 0 || L.cine || L.spaceBlock) return;
     if (P.spawnProt > 0 && P.spawnProt < 9000) return; // Spawnschutz
     P.hp -= dmg; P.hurtFlash = Math.min(1, P.hurtFlash + dmg / 40);
     L.snd.hurt(); L.shake = Math.min(1.2, L.shake + dmg / 60);
@@ -666,7 +666,7 @@
     P.fireCd -= dt;
     P.tpCd = Math.max(0, (P.tpCd || 0) - dt);
     P.spawnProt = Math.max(0, (P.spawnProt || 0) - dt);
-    if (L.cine) { if (P.vehicle) { P.vehicle.speed *= Math.max(0, 1 - dt * 2); } return; }
+    if (L.cine || L.spaceBlock) { if (P.vehicle) { P.vehicle.speed *= Math.max(0, 1 - dt * 2); } return; }
     if (L.hit('KeyL')) { P.flash = !P.flash; L.snd.key(); }
     if (P.vehicle) { if (P.seat > 0) updatePassenger(dt); else updateDriving(dt); return; }
     const S = L.S(), sens = 0.0022 * S.sens;
