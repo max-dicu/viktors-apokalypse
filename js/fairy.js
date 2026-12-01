@@ -71,6 +71,7 @@
   }
   // Schloss: Mauerring mit Ecktürmen und Tor nach Süden (+z), in der Mitte der Palast mit hohen Türmen
   function castle(cx, cz, w, d, o) {
+    (L.noGrassFns = L.noGrassFns || []).push((x, z) => Math.abs(x - cx) < w / 2 - 2 && Math.abs(z - cz) < d / 2 - 2); // im Schloss kein Gras
     const wall = o.wall, h = o.h || 14, th = 3.5;
     const seg = (x1, z1, x2, z2) => { const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, len = Math.hypot(x2 - x1, z2 - z1), ry = Math.atan2(x2 - x1, z2 - z1); const m = add(G().boxB, wall, th, h, len, mx, 0, mz); m.rotation.y = ry; for (let k = 0; k < len / 3; k++) { const t = (k + 0.5) / Math.ceil(len / 3); if (k % 2) continue; add(G().box, wall, th + 0.4, 1.6, 1.6, x1 + (x2 - x1) * t, h + 0.8, z1 + (z2 - z1) * t).rotation.y = ry; } solid(mx, mz, Math.abs(x2 - x1) / 2 + th / 2, Math.abs(z2 - z1) / 2 + th / 2, h); };
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2, gw = o.gate || 16;

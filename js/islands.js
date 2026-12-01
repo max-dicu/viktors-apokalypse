@@ -376,7 +376,7 @@
       if (d < 3200 && !I.built) (I.build || buildIsland)(I);
       if (I.group) I.group.visible = d < 3600;
       if (d < 1300 && !I.populated && L.state === 'game') populate(I);
-      if (d < I.r + 250) cur = I;
+      if (d < I.r + 250 || (I.id === 'asgard' && L.inAsgard && L.inAsgard(P.x, P.z))) cur = I;
       if (I.beam) { const done = L.save.checkpoints && L.save.checkpoints[I.id]; I.beam.material.color.set(done ? 0x50ff70 : 0x40e0ff); I.beam.material.opacity = 0.25 + Math.sin(performance.now() / 400) * 0.1; }
       // Checkpoint erreicht
       if (d < 9 && P.alive && !(L.save.checkpoints && L.save.checkpoints[I.id])) {

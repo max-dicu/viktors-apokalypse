@@ -562,7 +562,7 @@
     if (v) h += '<button class="btn" id="wsSave" style="margin-bottom:6px">💾 Diesen ' + v.t.name + ' in der Garage speichern</button>';
     if (!L.save.garage.length) h += '<p class="small">Noch keine Fahrzeuge gespeichert. Pass ein Fahrzeug an und speichere es – dann kannst du es in jeder Runde hier ausparken.</p>';
     const outNow = (L.round && L.round.garageOut) || {};
-    L.save.garage.forEach((g, i) => { const t = L.VTYPES[g.type]; if (!t) return; h += '<div class="row" style="justify-content:space-between;border-top:1px solid #333;padding-top:4px"><span>' + (t.kind === 'bike' ? '🏍️' : '🚗') + ' <b>' + t.name + '</b> <small>' + (g.cust && g.cust.body && g.cust.body !== 'orig' ? '🎨' : '') + (g.cust && g.cust.led && g.cust.led !== 'none' ? '💡' : '') + (g.cust && g.cust.decal && g.cust.decal !== 'none' ? '🖌️' : '') + (g.cust && g.cust.plate ? ' ' + g.cust.plate : '') + '</small></span><span>' + (alive(outNow[i]) ? '<small>schon ausgeparkt</small>' : '<button class="btn" data-out="' + i + '">' + (outNow[i] ? '🔧 Kaputt – neu ausparken' : 'Ausparken') + '</button>') + ' <button class="btn" data-del="' + i + '">🗑️</button></span></div>'; });
+    L.save.garage.forEach((g, i) => { const t = L.VTYPES[g.type]; if (!t) return; h += '<div class="row" style="justify-content:space-between;border-top:1px solid #333;padding-top:4px"><span>' + (t.kind === 'bike' ? '🏍️' : '🚗') + ' <b>' + t.name + '</b> <small>' + (g.cust && g.cust.body && g.cust.body !== 'orig' ? '🎨' : '') + (g.cust && g.cust.led && g.cust.led !== 'none' ? '💡' : '') + (g.cust && g.cust.decal && g.cust.decal !== 'none' ? '🖌️' : '') + (g.cust && g.cust.plate ? ' ' + g.cust.plate : '') + '</small></span><span>' + (alive(outNow[i]) && Math.hypot(outNow[i].x - P.x, outNow[i].z - P.z) < 40 ? '<small>steht hier</small>' : '<button class="btn" data-out="' + i + '">' + (alive(outNow[i]) ? '🚗 Hierher holen' : outNow[i] ? '🔧 Kaputt – neu ausparken' : 'Ausparken') + '</button>') + ' <button class="btn" data-del="' + i + '">🗑️</button></span></div>'; });
     return h;
   }
   function bindGarage() {
@@ -579,9 +579,10 @@
   function takeOut(i) {
     const g = L.save.garage[i]; if (!g || !L.VTYPES[g.type]) return;
     const R = L.round; R.garageOut = R.garageOut || {};
-    if (alive(R.garageOut[i])) return; // steht noch heil herum
-    if (R.garageOut[i]) despawn(R.garageOut[i]); // das kaputte Wrack verschwindet
     const Gc = curGarage(), px = Gc ? Gc.pad.x : WS.x, pz = Gc ? Gc.pad.z : WS.z + 1;
+    const old = R.garageOut[i];
+    if (alive(old) && Math.hypot(old.x - px, old.z - pz) < 40) return; // steht schon hier
+    if (old) despawn(old); // woanders geparkt oder kaputt → dort verschwindet es, hier taucht es auf
     for (const o of L.ents.vehicles) if (!o.occupied && Math.hypot(o.x - px, o.z - pz) < 4) { o.x += 6; o.rig.root.position.x = o.x; }
     L._g.spawnVehicle({ type: g.type, x: px, z: pz, yaw: Math.PI, cust: g.cust });
     const v = L.ents.vehicles[L.ents.vehicles.length - 1];

@@ -34,7 +34,7 @@ button { font: inherit; cursor: pointer; }
 .mbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; margin: 0 auto; }
 .mbtns .primary { grid-column: 1 / -1; font-size: 24px; padding: 14px; }
 .stats { color: var(--dim); font-size: 14px; margin-top: 18px; letter-spacing: .05em; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow: auto; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px 22px; width: 100%; max-width: 560px; max-height: calc(100dvh - 32px); overflow: auto; }
 .panel.wide { max-width: 980px; }
 .panel.small { max-width: 380px; text-align: center; }
 .panel h2 { margin: 0 0 12px; font-size: 28px; letter-spacing: .08em; text-transform: uppercase; }
@@ -256,4 +256,19 @@ body.touch #cross.aim { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
   body.touch #msgs { font-size: 12px; }
   body.touch #hint { font-size: 12px; }
   #chatBtn, #voiceBtn { font-size: 11px !important; padding: 4px 8px !important; }
+}
+
+/* ---------- Handy quer: Menüs passen ohne Scrollen auf den Bildschirm ---------- */
+@media (max-height: 520px) {
+  .screen { padding: 6px; place-items: center; }
+  .menuBox h1 { font-size: 30px !important; letter-spacing: .06em; }
+  .menuBox .eyebrow { font-size: 10px; margin: 0 0 2px; }
+  .menuBox .tag { font-size: 14px; margin: 2px 0 4px; }
+  .menuBox .lead { display: none; }
+  .menuBox .stats { font-size: 11px; margin: 4px 0 0; }
+  .mbtns { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px; max-width: 760px; }
+  .mbtns .primary { grid-column: 1 / -1; font-size: 18px; padding: 8px; }
+  #menu .btn { font-size: 12px !important; padding: 7px 4px !important; letter-spacing: .02em; }
+  .panel { padding: 10px 12px; max-height: calc(100dvh - 12px); font-size: 14px; }
+  .panel h2 { font-size: 18px; margin: 0 0 6px; }
 }

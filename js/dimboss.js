@@ -40,7 +40,7 @@
     W.ent = { kind: 'dwurm', x: W.head.x, z: W.head.z, hp: W.hp, dead: false, sph: [] };
     L.dimWorm = W.ent;
     if (inDim()) {
-      L.banner('🪱 THE VOID WORM', 'Riesig! Er versiegelt das Portal. Schieß auf das leuchtende Maul, wenn er auftaucht!');
+      L.banner('🪱 DER LEERENWURM', 'Riesig! Er versiegelt das Portal. Schieß auf das leuchtende Maul, wenn er auftaucht!');
       if (L.snd.bossRoar) L.snd.bossRoar({ x: P.x, y: 0, z: P.z });
       L.shake = Math.max(L.shake, 1.4);
       giveCrate();

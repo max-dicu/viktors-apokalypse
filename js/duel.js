@@ -24,7 +24,7 @@
     const end = ENDS[Math.floor(R() * ENDS.length)];
     const axis = R() * Math.PI * 2, gap = (sL + sW) * 0.5;
     D = { t: 0, x, z, loser, winner, sL, sW, r: { loser: rl, winner: rw }, moves, end, axis, gap, ph: 0, cam: [R(), R(), R()], landed: false, endHit: false, won: false };
-    const nameW = winner === 'viktor' ? 'GIANT VIKTOR' : 'GIANT DANIEL', nameL = loser === 'viktor' ? 'GIANT VIKTOR' : 'GIANT DANIEL';
+    const nameW = winner === 'viktor' ? 'RIESEN-VIKTOR' : 'RIESEN-DANIEL', nameL = loser === 'viktor' ? 'RIESEN-VIKTOR' : 'RIESEN-DANIEL';
     ((a, b) => { if (!L.atHome || L.atHome()) L.banner(a, b); })(nameW + ' GEGEN ' + nameL, nameW.replace('RIESEN-', '') + ' kommt, um ' + nameL.replace('RIESEN-', '') + ' zu stoppen!');
     const side = axis + Math.PI / 2 * (D.cam[0] < 0.5 ? 1 : -1), sz = Math.max(sL, sW);
     L.startCine(nameW + ' GEGEN ' + nameL, T_TOTAL - 0.5, (t) => {

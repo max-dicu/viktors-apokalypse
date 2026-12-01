@@ -85,7 +85,7 @@
     document.body.appendChild(wrap);
     const R = new T.WebGLRenderer({ antialias: true }); R.setPixelRatio(Math.min(devicePixelRatio, 1.5)); R.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; wrap.insertBefore(R.domElement, wrap.firstChild);
     const S = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, 0.05, 2000); S.fog = new T.Fog(0x2a2a48, 30, 120);
-    const size = () => { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; size();
+    const size = () => { const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; size(); requestAnimationFrame(size); addEventListener('resize', size); if (window.visualViewport) visualViewport.addEventListener('resize', size);
     const hemi = new T.HemisphereLight(0x9ab0ff, 0x302020, 0.7), dl = new T.DirectionalLight(0xffd0a0, 0.7); dl.position.set(5, 10, 3); S.add(hemi, dl);
     const road = new T.Mesh(new T.PlaneGeometry(10, 200), new T.MeshLambertMaterial({ color: 0x2e2e34 })); road.rotation.x = -Math.PI / 2; road.rotation.z = Math.PI / 2; S.add(road);
     for (const z of [-6, 6]) { const sw = new T.Mesh(new T.BoxGeometry(200, 0.2, 3), new T.MeshLambertMaterial({ color: 0x6a6a70 })); sw.position.set(0, 0.1, z); S.add(sw); }

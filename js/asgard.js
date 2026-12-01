@@ -12,6 +12,8 @@
   const C = at(CD), O = at(OD);
   const YAW = Math.atan2(UX, UZ); // Blickrichtung „von der Insel zur Stadt“
   L.ASGARD = { x: C.x, z: C.z, y: TOP, obs: O };
+  // Brücke und goldene Stadt zählen zur Insel Asgard (nicht zur Heimat oder zum Meer)
+  L.inAsgard = (x, z) => { if (Math.hypot(x - C.x, z - C.z) < CR + 30) return true; const q = loc(x, z); return q.d > D0 - 20 && q.d < CD && Math.abs(q.s) < 40; };
   const deckY = (d) => { const t = L.clamp((d - D0) / 380, 0, 1); return 0.3 + (TOP - 0.3) * t * t * (3 - 2 * t); };
 
   // ---------- Boden: Brücke, Observatorium und Stadt tragen ----------
@@ -156,6 +158,9 @@
       for (const d of [8, -8]) for (const sd of [-1, 1]) { const p = inA(d, sd * 4.5); P3(L.GEO.cylB, goldD, 0.3, 1.6, 0.3, p.x, TOP, p.z); const bowl = new T.Mesh(new T.CylinderGeometry(0.9, 0.4, 0.5, 12), goldD); bowl.position.set(p.x, TOP + 1.8, p.z); g.add(bowl); const fl2 = new T.Mesh(L.GEO.cone, glowM(0xff9a30, 0.9)); fl2.scale.set(0.6, 1.4, 0.6); fl2.position.set(p.x, TOP + 2.6, p.z); g.add(fl2); fires.push(fl2); }
       const lamp = new T.PointLight(0xffc880, 1.4, 60); lamp.position.set(C.x, TOP + 9, C.z); g.add(lamp);
       L._asgFires = fires;
+      for (let k = 0; k < 10; k++) { const th = thD + 0.6 + k * (Math.PI * 2 - 1.2) / 9, x = C.x + Math.sin(th) * (r0 * 0.9 - 0.4), z = C.z + Math.cos(th) * (r0 * 0.9 - 0.4); const win = new T.Mesh(new T.PlaneGeometry(3, 6), glowM([0xff3030, 0x3060ff, 0xffd030, 0x30c060, 0xb040ff][k % 5], 0.55)); win.position.set(x, TOP + 6.5, z); win.rotation.y = th + Math.PI; g.add(win); const fr = new T.Mesh(new T.TorusGeometry(1.6, 0.12, 6, 4), goldD); fr.position.copy(win.position); fr.rotation.y = th + Math.PI; fr.rotation.z = Math.PI / 4; fr.scale.set(1, 2, 1); g.add(fr); }
+      for (const d of [6, -8]) { const ch = new T.Mesh(new T.TorusGeometry(3.4, 0.15, 6, 32), goldD); const p = inA(d); ch.rotation.x = Math.PI / 2; ch.position.set(p.x, TOP + h0 - 3, p.z); g.add(ch); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283; const fl3 = new T.Mesh(L.GEO.cone, glowM(0xffb040, 0.95)); fl3.scale.set(0.1, 0.32, 0.1); fl3.position.set(p.x + Math.sin(a) * 3.4, TOP + h0 - 2.75, p.z + Math.cos(a) * 3.4); g.add(fl3); } for (let k = 0; k < 4; k++) { const a = k * 1.57; const c = new T.Mesh(L.GEO.box, goldD); c.scale.set(0.05, 3, 0.05); c.position.set(p.x + Math.sin(a) * 3.2, TOP + h0 - 1.5, p.z + Math.cos(a) * 3.2); g.add(c); } }
+      for (const sd of [-1, 1]) { const st = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, { hat: sd > 0 ? 'helm' : 'keine', beard: 'langbart', top: 'mantel', build: 'muskuloes', height: 'sehr_gross' }), true); st.root.traverse((o) => { if (o.isMesh) o.material = goldD; }); L.animHuman(st, { mode: 'idle' }); st.arms[0].arm.rotation.x = -0.5; st.root.scale.setScalar(2.4); const p = inA(-15, sd * 9); st.root.position.set(p.x, TOP, p.z); st.root.rotation.y = YAW + Math.PI; g.add(st.root); const base = new T.Mesh(L.GEO.cylB, white); base.scale.set(1.6, 0.6, 1.6); base.position.set(p.x, TOP, p.z); g.add(base); boxes.push(L.addBoxY(p.x - 1.4, p.z - 1.4, p.x + 1.4, p.z + 1.4, TOP - 1, TOP + 5, 'prop')); }
       const sg = new T.Mesh(new T.PlaneGeometry(12, 2), new T.MeshBasicMaterial({ map: L.textTex('⚡ THRONSAAL VON ASGARD', 768, 128, '#3a2400', '#ffe08a', 'bold 64px Arial'), transparent: true, side: T.DoubleSide })); const sp2 = inA(31.2); sg.position.set(sp2.x, TOP + 12, sp2.z); sg.rotation.y = YAW + Math.PI; g.add(sg);
     }
     const towers = [];
@@ -168,7 +173,66 @@
       if (R() < 0.6) { const c = new T.Mesh(L.GEO.cone, goldD); c.scale.set(rr * 1.15, rr * 3.5, rr * 1.15); c.position.y = h + rr * 1.75; tw.add(c); }
       else { const d = new T.Mesh(new T.SphereGeometry(rr * 1.05, 16, 8, 0, 6.283, 0, Math.PI / 2), gold); d.position.y = h; tw.add(d); const n = new T.Mesh(L.GEO.cone, gold); n.scale.set(0.4, rr * 2, 0.4); n.position.y = h + rr + rr; tw.add(n); }
       for (let w = 0; w < 6; w++) { const wa = w / 6 * 6.283, win = new T.Mesh(L.GEO.box, glowM(0xffe8a0, 0.85)); win.scale.set(rr * 0.35, rr * 0.7, 0.1); win.position.set(Math.sin(wa) * rr * 1.01, h * 0.7, Math.cos(wa) * rr * 1.01); win.rotation.y = wa; tw.add(win); }
-      solid(x, z, rr * 0.75, h); towers.push({ x, z, r: rr }); k++;
+      const bI = boxes.length; solid(x, z, rr * 0.75, h); towers.push({ x, z, r: rr, h, body, box: boxes[bI] }); k++;
+    }
+    // --- begehbare Türme: Waffenkammer, Bibliothek, Schlafgemach, Schatzkammer, Schmiede, Kartenraum, Heilerstube, Methkeller ---
+    {
+      const ROOMS = [['⚔️ Waffenkammer', 'waffen'], ['📚 Bibliothek', 'buch'], ['🛏️ Schlafgemach', 'bett'], ['💰 Schatzkammer', 'schatz'], ['🔨 Schmiede', 'schmiede'], ['🗺️ Kartenraum', 'karte'], ['🧪 Heilerstube', 'heiler'], ['🍺 Methkeller', 'meth']];
+      const big = towers.filter((t) => t.r >= 5).sort((a, b) => b.r - a.r).slice(0, ROOMS.length);
+      const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o || {}));
+      const wood = M(0x6a4424), dark = M(0x3a2618), iron = M(0x8a8f96, { metalness: 0.8, roughness: 0.35 }), redM = M(0x8a1a1a, { roughness: 0.95 }), fur = M(0xb89a78, { roughness: 1 }), stoneM = M(0x9a9488);
+      const marble = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); q.fillStyle = '#efe6d2'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 40; i++) { q.strokeStyle = 'rgba(150,130,100,' + (0.1 + Math.random() * 0.2).toFixed(2) + ')'; q.lineWidth = 1 + Math.random() * 2; q.beginPath(); q.moveTo(Math.random() * 256, Math.random() * 256); q.bezierCurveTo(Math.random() * 256, Math.random() * 256, Math.random() * 256, Math.random() * 256, Math.random() * 256, Math.random() * 256); q.stroke(); } q.strokeStyle = '#c8a040'; q.lineWidth = 4; q.strokeRect(2, 2, 252, 252); q.beginPath(); q.moveTo(128, 0); q.lineTo(128, 256); q.moveTo(0, 128); q.lineTo(256, 128); q.stroke(); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+      const add = (geo, mat, sx, sy, sz, x, y, z, ry) => { const m = new T.Mesh(geo, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.rotation.y = ry || 0; g.add(m); return m; };
+      big.forEach((t, i) => {
+        const [title, kind] = ROOMS[i], R0 = t.r, hr = Math.min(t.h, 9), gapA = Math.min(0.9, 2.6 / R0), th0 = Math.atan2(C.x - t.x, C.z - t.z);
+        // hohl machen, Tür zur Stadtmitte
+        t.body.geometry = new T.CylinderGeometry(1, 1, 1, 32, 1, true, th0 + gapA / 2, Math.PI * 2 - gapA).translate(0, 0.5, 0); t.body.material = t.body.material.clone(); t.body.material.side = T.DoubleSide;
+        if (t.box) L.removeBox(t.box);
+        for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, da = Math.atan2(Math.sin(a - th0), Math.cos(a - th0)); if (Math.abs(da) < gapA / 2 + 0.05) continue; const x = t.x + Math.sin(a) * (R0 - 0.35), z = t.z + Math.cos(a) * (R0 - 0.35); boxes.push(L.addBoxY(x - 0.45, z - 0.45, x + 0.45, z + 0.45, TOP - 1, TOP + t.h, 'building')); }
+        boxes.push(L.addBoxY(t.x - R0 * 0.7, t.z - R0 * 0.7, t.x + R0 * 0.7, t.z + R0 * 0.7, TOP + hr, TOP + t.h, 'building'));
+        const mt = marble.clone(); mt.needsUpdate = true; mt.repeat.set(R0 / 2, R0 / 2);
+        const fl = new T.Mesh(new T.CircleGeometry(R0 - 0.2, 32), new T.MeshStandardMaterial({ map: mt, roughness: 0.35, metalness: 0.1 })); fl.rotation.x = -Math.PI / 2; fl.position.set(t.x, TOP + 0.04, t.z); g.add(fl);
+        const ce = new T.Mesh(new T.CircleGeometry(R0, 32), M(0xd8c8a0, { side: T.DoubleSide })); ce.rotation.x = Math.PI / 2; ce.position.set(t.x, TOP + hr, t.z); g.add(ce);
+        const lab = new T.Mesh(new T.PlaneGeometry(5, 0.9), new T.MeshBasicMaterial({ map: L.textTex(title, 512, 92, '#3a2400', '#ffe08a', 'bold 54px Arial'), side: T.DoubleSide })); lab.position.set(t.x + Math.sin(th0) * (R0 + 0.3), TOP + 4.2, t.z + Math.cos(th0) * (R0 + 0.3)); lab.rotation.y = th0; g.add(lab);
+        // Kronleuchter (ohne eigenes Licht, nur leuchtende Kerzen)
+        const ring = new T.Mesh(new T.TorusGeometry(R0 * 0.35, 0.08, 6, 24), goldD); ring.rotation.x = Math.PI / 2; ring.position.set(t.x, TOP + hr - 1.4, t.z); g.add(ring);
+        for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; add(L.GEO.cone, glowM(0xffb040, 0.95), 0.08, 0.25, 0.08, t.x + Math.sin(a) * R0 * 0.35, TOP + hr - 1.2, t.z + Math.cos(a) * R0 * 0.35); }
+        // Wand-Möbel entlang der Rundung (nicht vor der Tür)
+        const along = (n, fn) => { for (let k = 0; k < n; k++) { const a = th0 + Math.PI * 0.35 + k / Math.max(1, n - 1) * Math.PI * 1.3, x = t.x + Math.sin(a) * (R0 - 1.1), z = t.z + Math.cos(a) * (R0 - 1.1); fn(x, z, a, k); } };
+        const cx = t.x, cz = t.z;
+        if (kind === 'waffen') {
+          along(7, (x, z, a, k) => { add(L.GEO.box, dark, 2.2, 3, 0.35, x, TOP + 1.5, z, a); for (let j = 0; j < 4; j++) { const ox = Math.cos(a) * (j - 1.5) * 0.45, oz = -Math.sin(a) * (j - 1.5) * 0.45; add(L.GEO.box, iron, 0.07, 2.8, 0.07, x + ox, TOP + 1.6, z + oz); add(L.GEO.cone, iron, 0.14, 0.45, 0.14, x + ox, TOP + 3.2, z + oz); } const sh = new T.Mesh(new T.CircleGeometry(0.55, 20), k % 2 ? redM : goldD); sh.position.set(x - Math.sin(a) * 0.2, TOP + 4.2, z - Math.cos(a) * 0.2); sh.rotation.y = a + Math.PI; g.add(sh); });
+          for (let k = 0; k < 2; k++) { const r = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, { hat: 'helm', top: 'mantel', build: 'muskuloes' }), true); r.root.traverse((o) => { if (o.isMesh) o.material = iron; }); L.animHuman(r, { mode: 'idle' }); r.root.position.set(cx + (k ? 1.5 : -1.5), TOP, cz); r.root.rotation.y = th0; g.add(r.root); }
+        } else if (kind === 'buch') {
+          const BK = [0x8a2a1a, 0x1a4a8a, 0x2a6a2a, 0x8a6a1a, 0x5a2a6a];
+          along(8, (x, z, a) => { add(L.GEO.box, dark, 2.3, 4.2, 0.6, x, TOP + 2.1, z, a); for (let r = 0; r < 5; r++) for (let j = 0; j < 7; j++) { const ox = Math.cos(a) * (j - 3) * 0.3, oz = -Math.sin(a) * (j - 3) * 0.3; add(L.GEO.box, M(BK[(r + j) % 5]), 0.22, 0.6, 0.45, x + ox - Math.sin(a) * 0.05, TOP + 0.5 + r * 0.8, z + oz - Math.cos(a) * 0.05, a); } });
+          add(L.GEO.box, wood, 3, 0.15, 1.6, cx, TOP + 1, cz, th0); add(L.GEO.box, dark, 0.2, 1, 0.2, cx + 1.2, TOP + 0.5, cz); add(L.GEO.box, dark, 0.2, 1, 0.2, cx - 1.2, TOP + 0.5, cz);
+          add(L.GEO.sph, M(0x3a6aa8, { metalness: 0.2 }), 0.45, 0.45, 0.45, cx, TOP + 1.55, cz); add(L.GEO.cone, glowM(0xffb040, 0.95), 0.07, 0.2, 0.07, cx + 0.9, TOP + 1.3, cz);
+        } else if (kind === 'bett') {
+          add(L.GEO.box, wood, 3.2, 0.6, 4.2, cx, TOP + 0.4, cz, th0); add(L.GEO.box, M(0xf4ecdc), 3, 0.35, 4, cx, TOP + 0.85, cz, th0); add(L.GEO.box, redM, 3.1, 0.2, 2.6, cx - Math.sin(th0) * 0.6, TOP + 1.05, cz - Math.cos(th0) * 0.6, th0);
+          for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const ox = Math.cos(th0) * sx * 1.5 + Math.sin(th0) * sz * 2, oz = -Math.sin(th0) * sx * 1.5 + Math.cos(th0) * sz * 2; add(L.GEO.box, goldD, 0.15, 3.4, 0.15, cx + ox, TOP + 1.7, cz + oz); }
+          add(L.GEO.box, M(0x6a1a4a, { side: T.DoubleSide }), 3.3, 0.08, 4.3, cx, TOP + 3.4, cz, th0);
+          const rug = new T.Mesh(new T.CircleGeometry(2.2, 16), fur); rug.rotation.x = -Math.PI / 2; rug.position.set(cx + Math.sin(th0) * 3, TOP + 0.06, cz + Math.cos(th0) * 3); g.add(rug);
+          along(2, (x, z, a) => { add(L.GEO.box, wood, 1.6, 1, 0.9, x, TOP + 0.5, z, a); add(L.GEO.box, goldD, 1.65, 0.12, 0.95, x, TOP + 0.95, z, a); });
+        } else if (kind === 'schatz') {
+          for (let k = 0; k < 9; k++) { const a = k * 2.3, r = 1 + (k % 3) * (R0 * 0.18); add(L.GEO.cone, gold, 0.9 + (k % 2) * 0.4, 0.8 + (k % 3) * 0.3, 0.9 + (k % 2) * 0.4, cx + Math.sin(a) * r, TOP + 0.4, cz + Math.cos(a) * r); }
+          along(5, (x, z, a, k) => { add(L.GEO.box, wood, 1.5, 0.9, 0.9, x, TOP + 0.45, z, a); add(L.GEO.box, gold, 1.55, 0.12, 0.95, x, TOP + 0.95, z, a); add(L.GEO.sph, glowM([0xff2a2a, 0x2a7aff, 0x30e070, 0xa040ff, 0xffd020][k], 0.9), 0.18, 0.22, 0.18, x, TOP + 1.25, z); });
+        } else if (kind === 'schmiede') {
+          add(L.GEO.box, stoneM, 2.6, 1.4, 2, cx + Math.sin(th0 + Math.PI) * (R0 * 0.5), TOP + 0.7, cz + Math.cos(th0 + Math.PI) * (R0 * 0.5), th0); add(L.GEO.box, glowM(0xff6a10, 0.95), 1.6, 0.3, 1.2, cx + Math.sin(th0 + Math.PI) * (R0 * 0.5), TOP + 1.45, cz + Math.cos(th0 + Math.PI) * (R0 * 0.5), th0);
+          add(L.GEO.box, iron, 1.2, 0.5, 0.5, cx, TOP + 0.95, cz, th0); add(L.GEO.box, dark, 0.6, 0.7, 0.6, cx, TOP + 0.35, cz);
+          along(4, (x, z, a) => { add(L.GEO.box, dark, 2, 0.12, 0.6, x, TOP + 1.8, z, a); add(L.GEO.box, iron, 0.4, 0.3, 0.2, x, TOP + 2, z, a); add(L.GEO.cylB, wood, 0.06, 0.8, 0.06, x, TOP + 1.85, z); });
+        } else if (kind === 'karte') {
+          const tb = new T.Mesh(new T.CylinderGeometry(R0 * 0.35, R0 * 0.35, 0.2, 24), wood); tb.position.set(cx, TOP + 1, cz); g.add(tb); add(L.GEO.cylB, dark, 0.5, 1, 0.5, cx, TOP, cz);
+          const mp = new T.Mesh(new T.CircleGeometry(R0 * 0.32, 24), glowM(0x60c0ff, 0.6)); mp.rotation.x = -Math.PI / 2; mp.position.set(cx, TOP + 1.12, cz); g.add(mp);
+          for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; add(L.GEO.box, wood, 0.6, 1, 0.6, cx + Math.sin(a) * R0 * 0.5, TOP + 0.5, cz + Math.cos(a) * R0 * 0.5); }
+        } else if (kind === 'heiler') {
+          along(3, (x, z, a) => { add(L.GEO.box, wood, 1.2, 0.5, 2.2, x - Math.sin(a) * 0.6, TOP + 0.35, z - Math.cos(a) * 0.6, a); add(L.GEO.box, M(0xf4ecdc), 1.1, 0.2, 2.1, x - Math.sin(a) * 0.6, TOP + 0.7, z - Math.cos(a) * 0.6, a); });
+          along(4, (x, z, a, k) => { add(L.GEO.box, dark, 1.8, 0.1, 0.4, x, TOP + 2.2, z, a); for (let j = 0; j < 4; j++) { const ox = Math.cos(a) * (j - 1.5) * 0.38, oz = -Math.sin(a) * (j - 1.5) * 0.38; add(L.GEO.cylB, glowM([0x40ff80, 0xff4080, 0x40a0ff, 0xffd040][(j + k) % 4], 0.85), 0.1, 0.35, 0.1, x + ox, TOP + 2.25, z + oz); } });
+        } else {
+          along(6, (x, z, a) => { for (let j = 0; j < 2; j++) { const b = add(L.GEO.cylB, wood, 0.7, 1.2, 0.7, x, TOP + j * 1.2, z); b.rotation.z = 0; add(L.GEO.cylB, iron, 0.72, 0.1, 0.72, x, TOP + j * 1.2 + 0.25, z); } });
+          add(L.GEO.box, wood, 3, 0.15, 1.4, cx, TOP + 1, cz, th0); for (let k = 0; k < 4; k++) add(L.GEO.cone, gold, 0.15, 0.4, 0.15, cx - 1 + k * 0.7, TOP + 1.3, cz);
+        }
+      });
     }
     // Feuerschalen entlang der Allee
     const braz = [];

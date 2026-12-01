@@ -10,6 +10,7 @@
   const QA = { x: 69000, z: 3200 }, QB = { x: 69000, z: -3200 };   // Lage der Innenräume (weit weg, eigene Böden)
   const RA = { x1: QA.x - 46, x2: QA.x + 46, z1: QA.z - 32, z2: QA.z + 32 }, RB = { x: QB.x, z: QB.z, r: 30 };
   const inA = (x, z) => x > RA.x1 - 1 && x < RA.x2 + 1 && z > RA.z1 - 1 && z < RA.z2 + 1, inB = (x, z) => Math.hypot(x - RB.x, z - RB.z) < RB.r + 1;
+  (L.noGrassFns = L.noGrassFns || []).push((x, z) => x > 60000 && x < 80000 && (inA(x, z) || inB(x, z))); // kein Gras in den Schlössern
   L.inFairyCastle = (x, z) => inA(x, z) || inB(x, z);
   setTimeout(() => { const od = L.dimLand; L.dimLand = (x, z) => (inA(x, z) || inB(x, z) ? true : od ? od(x, z) : false); }, 0);
 

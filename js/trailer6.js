@@ -152,7 +152,7 @@
       { id: 'rich', d: 1.7, place() { tpS('r'); sky(13, 'klar'); }, cam() { const C = L.ruslanBoss && L.ruslanBoss.cam; return C && (C.x || C.y) ? C : { x: P.x, y: 30, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; } },
       // Autos, E-Roller, fliegender E-Roller, teleportierender E-Roller
       { d: 1.6, place() { tpS('c'); sky(12, 'klar'); }, spawn() { if (!A0.car) { A0.car = veh('sportwagen', SP.c[0] - 6, SP.c[1], 0); A0.joy = veh('joyort10', SP.c[0], SP.c[1], 0); A0.joy6 = veh('joyort6e', SP.c[0] + 6, SP.c[1], 0); } }, cam(u) { const z0 = SP.c[1]; if (A0.car) { A0.car.z = z0 + u * 30; A0.car.rig.root.position.set(A0.car.x, 0, A0.car.z); } if (A0.joy) { A0.joy.z = z0 + u * 24; const y = Math.max(0, (u - 0.4) * 9); A0.joy.rig.root.position.set(A0.joy.x, y, A0.joy.z); } if (A0.joy6) { const tpd = u > 0.8 ? 18 : 0; A0.joy6.z = z0 + u * 22 + tpd; A0.joy6.rig.root.position.set(A0.joy6.x, 0, A0.joy6.z); if (u > 0.8 && !this.tpd) { this.tpd = true; U.flash(0.5); } } return { x: SP.c[0] + 13, y: 1.7, z: z0 - 6 + u * 20, lx: SP.c[0], ly: 2, lz: z0 + 8 + u * 22 }; } },
-      // BIG MAMA: Suplex auf Bernhard
+      // GROSSE MAMA: Suplex auf Bernhard
       { id: 'iva', d: 2.4, place() { tp(SP.r[0], SP.r[1] + 200); sky(12, 'klar'); }, cam() { const V = L._iva && L._iva(); return V && V.cam && (V.cam.x || V.cam.y) ? V.cam : { x: P.x, y: 300, z: P.z, lx: P.x, ly: 0, lz: P.z + 1 }; } },
       // Ich-Perspektive: Schnipp mit dem Ewigkeitshandschuh – Gegner zerfallen zu Staub
       { id: 'snap', d: 2.2, place() { tpS('p'); sky(17, 'klar'); P.camYaw = 0; P.sel = -1; this.sn = 0; A0.glove.g.visible = true; },
