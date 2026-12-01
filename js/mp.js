@@ -289,6 +289,7 @@
         break;
       case 'pvp':
         if (!(P.alive && !P.gone && L.state === 'game')) break;
+        L.lastPvpFrom = from; L.lastPvpT = performance.now();
         if (m.thor) {
           // Donneraxt: erst auf 1 Leben, beim nächsten Treffer tot
           const by = 'Vom Donnerschlag von ' + String(m.by).slice(0, 18) + ' getroffen';
@@ -379,6 +380,7 @@
         L.fx('#6a5a40', m.x, 0.5, m.z, 20, 12, { size: 0.4, life: 1.5 });
         break;
       case 'msg': L.msg(String(m.text)); break;
+      case 'ar': if (L.arMsg) L.arMsg(m, from); break;
       case 'cruise': if (L.cruiseRemote) L.cruiseRemote(m); break;
       case 'sp': case 'spb': case 'spz': if (L.spaceRemote) L.spaceRemote(m, from); break;
       case 'hs': if (L.hsMsg) L.hsMsg(m, from); break;

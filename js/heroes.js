@@ -6,8 +6,8 @@
   const L = window.L, T = THREE, P = L.player, I = L.ITEMS;
   const V = () => new T.Vector3();
   // ---------- Codes (gespeichert wird nur ein Hash) ----------
-  const HK = { koloss: '1qyy18hg9g4', netz: '1btageg4jep', thor: '5l1a2rgjhh', loki: 'ny67xmzrrt', walross: 'u50gz5uakp' };
-  const NAMES = { koloss: '💚 Der grüne Koloss', netz: '🕸️ Der Netzläufer', thor: '⚡ Thor', loki: '🐍 Loki', walross: '🦭 Walross' };
+  const HK = { koloss: '1qyy18hg9g4', netz: '1btageg4jep', thor: '5l1a2rgjhh', loki: 'ny67xmzrrt', walross: 'u50gz5uakp', stern: '1t4ebvufyzb' };
+  const NAMES = { koloss: '💚 Der grüne Koloss', netz: '🕸️ Der Netzläufer', thor: '⚡ Thor', loki: '🐍 Loki', walross: '🦭 Walross', stern: '⭐ Der Sternenschild' };
   const keyOf = (sp) => (typeof sp === 'string' && sp.startsWith('h_') ? sp.slice(2) : null);
   L.heroToken = (id) => { const k = L.save && L.save.heroKeys && L.save.heroKeys[id]; return k && L.keq(L.hash53(L.hash53(k)), HK[id]) ? L.hash53(k) : null; };
   L.heroCheck = (code) => { for (const id in HK) if (L.keq(L.hash53(L.hash53(code)), HK[id])) return id; return null; };
@@ -22,6 +22,7 @@
     netz: { dmg: 0.75, spd: 1.35, jump: 2.1, noFall: true, regen: 0.5, slot0: 'spinnenschlag', items: ['netzschuss', 'netzschwinger', 'netzzug', 'netzbombe'] },
     thor: { dmg: 0.45, spd: 1.15, jump: 1.5, noFall: true, regen: 1, fly: true, items: ['thorhammer', 'sturmaxt', 'gewitter'] },
     loki: { dmg: 0.8, spd: 1.2, jump: 1.3, noFall: false, regen: 0.5, items: ['lokidolch', 'lokizepter', 'illusion', 'tarnung'] },
+    stern: { dmg: 0.6, spd: 1.3, jump: 1.6, noFall: true, regen: 1, items: ['schildwurf', 'schildstoss', 'sternensprung'] },
     walross: { dmg: 0.55, spd: 0.85, jump: 0.9, noFall: false, regen: 1, swim: 3.5, items: ['stosszahn', 'bauchplatscher', 'walrossbruell'] }
   };
   const st = () => { const id = L.heroId(); return id ? STATS[id] : null; };
@@ -61,7 +62,10 @@
     spinnenschlag: A('Spinnen-Kombo', '🥋', 0.32, { noise: 25 }),
     netzzug: A('Netz-Zug', '🪢', 1.3, { noise: 30, range: 60 }),
     bauchplatscher: A('Bauchplatscher', '🌊', 4, { noise: 100 }),
-    walrossbruell: A('Walross-Gebrüll', '📢', 15, { noise: 150 })
+    walrossbruell: A('Walross-Gebrüll', '📢', 15, { noise: 150 }),
+    schildwurf: A('Schildwurf', '🛡️', 1.1, { noise: 40, range: 60 }),
+    schildstoss: A('Schildstoß', '💥', 0.7, { noise: 50 }),
+    sternensprung: A('Sternensprung', '⭐', 4, { noise: 100 })
   });
   const HERO_ITEMS = new Set(Object.keys(I).filter((k) => I[k].hero));
   // Modelle in der Hand
@@ -75,9 +79,36 @@
       const bk = new T.Mesh(L.GEO.box, L.mat('#8a8e98', { metal: 0.8, rough: 0.3 })); bk.scale.set(0.08, 0.12, 0.1); bk.position.set(0, 0.52, -0.06); g.add(bk);
       return g;
     }
+    if (type === 'schildwurf' || type === 'schildstoss' || type === 'sternensprung') return sternSchild(0.22);
     if (HERO_ITEMS.has(type)) return new T.Group(); // Fäuste, Netze, Zähne: nichts in der Hand
     return obi(type);
   };
+  // Sternenschild: sechseckiger Schild, silberblau mit Goldrand und weißem Stern (eigener Entwurf)
+  function sternSchild(r) {
+    const g = new T.Group();
+    const plate = new T.Mesh(new T.CylinderGeometry(r, r, r * .14, 6), L.mat('#5a78a8', { metal: 0.75, rough: 0.3 })); plate.rotation.x = Math.PI / 2; g.add(plate);
+    const rim = new T.Mesh(new T.TorusGeometry(r * 1.0, r * .08, 6, 6), L.mat('#d4af37', { metal: 0.8, rough: 0.3 })); rim.rotation.z = Math.PI / 6; g.add(rim);
+    const st = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? r * .22 : r * .55; if (i) st.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else st.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    const star = new T.Mesh(new T.ShapeGeometry(st), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })); star.position.z = r * .08; g.add(star);
+    const st2 = star.clone(); st2.position.z = -r * .08; g.add(st2);
+    return g;
+  }
+  L.sternSchild = sternSchild;
+  // fliegende Schilde (Schildwurf): fliegen nach vorn und kommen zurück
+  const SHIELDS = [];
+  function updShields(dt) {
+    for (let i = SHIELDS.length - 1; i >= 0; i--) {
+      const q = SHIELDS[i]; q.t += dt; const out = q.t < 0.55;
+      if (out) q.pos.addScaledVector(q.dir, 48 * dt);
+      else { const hp = handPos(); const v = hp.sub(q.pos); const d = v.length(); if (d < 1.2 || q.t > 2.5) { L.scene.remove(q.m); SHIELDS.splice(i, 1); continue; } q.pos.addScaledVector(v.normalize(), Math.min(d, 52 * dt)); }
+      q.m.position.copy(q.pos); q.m.rotation.y += dt * 25;
+      hitArea(q.pos.x, q.pos.y, q.pos.z, 1.6, 150 * (L.heroDmgMul ? 1 : 1), 3, 0.6, q.hit);
+      if (Math.random() < dt * 30) L.fx('#a8c8ff', q.pos.x, q.pos.y, q.pos.z, 1, 1, { basic: true, size: 0.15, life: 0.3 });
+    }
+  }
+  const oueS = L.updateEnv;
+  L.updateEnv = function (dt, c, fo, p) { oueS(dt, c, fo, p); if (!p && SHIELDS.length) updShields(dt); };
+
   // Start der Runde: Fähigkeiten in die Schnellleiste
   L.heroStart = function () {
     for (let k = 0; k < P.hot.length; k++) if (P.hot[k] && HERO_ITEMS.has(P.hot[k].type)) P.hot[k] = null;
@@ -118,6 +149,13 @@
       r = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, base, { skin: '#e8c0a0', hair: 'lang', hairColor: '#e0b850', beard: 'vollbart', eyes: '#3a7ad0', brows: 'dick', top: 'weste', topColor: '#30323a', pants: 'anzughose', pantsColor: '#24262c', shoeType: 'stiefel', shoes: '#3a3030', build: 'muskuloes', height: 'gross' }));
       cape(r, '#a01818');
       for (let k = 0; k < 6; k++) part(L.GEO.cyl, '#c8ccd4', 0.07, 0.02, 0.07, (k % 2 ? 0.1 : -0.1), 0.48 - Math.floor(k / 2) * 0.13, 0.17, r.torso, { metal: 0.8, rough: 0.3 }).rotation.x = Math.PI / 2;
+    } else if (id === 'stern') {
+      r = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, base, { skin: '#e8c0a0', hair: 'kurz', hairColor: '#c8a050', eyes: '#3a6ad0', brows: 'dick', top: 'tshirt', topColor: '#1e3a8a', pants: 'anzughose', pantsColor: '#18264a', shoeType: 'stiefel', shoes: '#5a3a20', build: 'muskuloes' }));
+      for (let k = 0; k < 4; k++) part(L.GEO.box, k % 2 ? '#f2f2f2' : '#b01818', 0.42, 0.05, 0.03, 0, 0.12 + k * 0.06, 0.155, r.torso);
+      { const st = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? 0.035 : 0.09; if (i) st.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else st.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } const star = new T.Mesh(new T.ShapeGeometry(st), new T.MeshBasicMaterial({ color: 0xffffff })); star.position.set(0, 0.45, 0.17); r.torso.add(star); }
+      const helm = part(L.GEO.sph, '#1e3a8a', 0.2, 0.17, 0.2, 0, 0.18, 0, r.head, { metal: 0.4, rough: 0.4 }); helm.scale.set(0.21, 0.15, 0.22);
+      for (const sx of [-1, 1]) { const wing = part(L.GEO.box, '#f2f2f2', 0.02, 0.06, 0.08, sx * 0.2, 0.18, 0.02, r.head); wing.rotation.z = sx * 0.4; }
+      const sh = sternSchild(0.32); sh.position.set(0, 0.35, -0.2); r.torso.add(sh);
     } else if (id === 'loki') {
       r = L.buildHuman(Object.assign({}, L.DEFAULT_CHAR, base, { skin: '#e8d0c0', hair: 'lang', hairColor: '#141414', brows: 'gebogen', mouth: 'grinsen', eyes: '#3a8a4a', top: 'mantel', topColor: '#1a4a2a', pants: 'anzughose', pantsColor: '#141414', shoeType: 'stiefel', shoes: '#141414', build: 'schmal', height: 'gross' }));
       cape(r, '#1a5a2a');
@@ -361,6 +399,19 @@
         L.fx('#40ffa0', P.x, y + 1, P.z, 24, 3, { basic: true, size: 0.2, life: 1 });
         L.msg('🫥 Unsichtbar für 10 Sekunden – die Monster verlieren dich.', 3000);
         break;
+      }
+      case 'schildwurf': {
+        play('punch', 0.35); const m = sternSchild(0.45); const pos = hp.clone(); m.position.copy(pos); L.scene.add(m);
+        const dir = new T.Vector3(f.x, Math.sin(-(P.camPitch || 0)) * 0.6, f.z).normalize();
+        SHIELDS.push({ m, pos, dir, t: 0, hit: new Set() }); L.nz && L.nz({ dur: 0.4, f: 2200, fTo: 600, type: 'bandpass', vol: 0.25 }); break;
+      }
+      case 'schildstoss': {
+        play('punch', 0.35);
+        setTimeout(() => { const n = hitArea(P.x + f.x * 2, y + 1.2, P.z + f.z * 2, 2.6, 130, 8, 1.2); ring(P.x + f.x * 1.6, y + 1.2, P.z + f.z * 1.6, 0x9ac0ff, 4, 0.35, false); if (n) { L.shake = Math.max(L.shake, 0.5); boom(0.5); } }, 120);
+        break;
+      }
+      case 'sternensprung': {
+        play('slamUp', 1.6); P.vy = 12; P.air = true; P.vx = f.x * 9; P.vz = f.z * 9; P.knockT = 0.8; H.slam = { r: 9, dmg: 240, col: 0x6aa0ff }; break;
       }
       case 'stosszahn': {
         play('dash', 0.5); H.dashT = 0.45; H.dashHit = new Set(); P.vx = f.x * 26; P.vz = f.z * 26; P.knockT = 0.5;
