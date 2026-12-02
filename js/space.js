@@ -639,7 +639,7 @@
   }
 
   // ---------- Karte ----------
-  const mapEl = document.createElement('div'); mapEl.id = 'spMap'; mapEl.innerHTML = '<canvas></canvas>'; document.body.appendChild(mapEl);
+  const mapEl = document.createElement('div'); mapEl.id = 'spMap'; mapEl.innerHTML = '<canvas></canvas><button id="spMapX" style="position:absolute;top:10px;right:10px;width:50px;height:50px;border-radius:14px;border:0;background:rgba(200,40,40,.9);color:#fff;font-size:26px;z-index:2;cursor:pointer">✕</button>'; document.body.appendChild(mapEl); mapEl.querySelector('#spMapX').addEventListener('click', (e) => { e.stopPropagation(); mapEl.style.display = 'none'; }); mapEl.querySelector('#spMapX').addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); mapEl.style.display = 'none'; }, { passive: false });
   const mapC = mapEl.querySelector('canvas');
   function drawMap() {
     const w = mapC.width = mapC.clientWidth * (devicePixelRatio || 1), h = mapC.height = mapC.clientHeight * (devicePixelRatio || 1), g = mapC.getContext('2d'), s = Math.min(w, h) / (SP.uni === 0 ? 140000 : 70000), cx = w / 2, cy = h / 2;

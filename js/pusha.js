@@ -3,14 +3,40 @@
 // Alle richtig → Masiks Schutz für diese Runde (jede Runde neu beantworten).
 (function () {
   const L = window.L, T = THREE, P = L.player;
-  const QS = [
-    ['Welche Fähigkeit hatte das erste Walross?', 'Lange Fingernägel', ['Gestaltwandlung', 'Kosmischer Hunger']],
-    ['Wofür ist Pusha bekannt?', 'Pusha Blue', ['Ein Hund zu sein', 'Nicht mächtig zu sein']],
-    ['Wie viele Walrosse gibt es?', '1000 – fast unmöglich zu zählen in einem See', ['2', 'Eine Million']],
-    ['Wer zähmt die Walrosse – und wie?', 'Nina mit ihrem Besen', ['Nina mit ihrem Stock', 'Ruslan']],
-    ['Wer war der erste Charakter des Nina-Universums?', 'Der Verschlucker', ['Das Walross', 'Die wahre Carolina']],
-    ['Welche Sina-Sina-Theorie wurde Herrn Meier erzählt?', 'Die der wahren Carolina', ['Die des Walrosses', 'Die von Pusha']],
-  ];
+  const QALL = [
+      ['Welche Fähigkeit hatte das erste Walross?','Lange Fingernägel',['Gestaltwandlung','Kosmischer Hunger']],
+      ['Wofür ist Pusha bekannt?','Pusha Blue',['Ein Hund zu sein','Nicht mächtig zu sein']],
+      ['Wie viele Walrosse gibt es?','1000 – fast unmöglich zu zählen in einem See',['2','Eine Million']],
+      ['Wer zähmt die Walrosse – und wie?','Nina mit ihrem Besen',['Nina mit ihrem Stock','Ruslan']],
+      ['Wer war der erste Charakter des Sina-Sina-Universums?','Der Verschlucker',['Das Walross','Die wahre Carolina']],
+      ['Welche Sina-Sina-Theorie wurde Herrn Meier erzählt?','Die der wahren Carolina',['Die des Walrosses','Die von Pusha']],
+      ['Warum sollst du vor der wahren Carolina nicht rennen?','Sie hört dich',['Sie ist schneller als du','Sie mag keinen Sport']],
+      ['Wo in diesem Laden bist du kurz sicher?','An Kasse 2',['An Kasse 1','Im Kühlraum']],
+      ['Seit wann hat Richards Einkaufszentrum geöffnet?','Seit 1998',['Seit 1999','Seit gestern']],
+      ['An welches Jahr kann sich Richard nicht erinnern?','1999',['1998','2026']],
+      ['Wem verrät Masik, wo du bist?','Ruslan',['Pusha','Der Polizei']],
+      ['Was hilft gegen Masik auf dem Regal?','Ihn anleuchten',['Ihn streicheln','Ihm Thunfisch geben']],
+      ['Wo wohnen die Kunden von 1998 heute?','In Bernhards Bauch',['Im Lager','In Kasse 2']],
+      ['Wie viele Augen hat Masik, wenn er böse ist?','Sechs',['Zwei','Keins']],
+      ['Was isst Richard am liebsten?','Borschtsch und Hummus',['Walross-Schnitzel','Nur Kartons']],
+      ['Worauf reitet Daniel?','Auf einem Capybara',['Auf einem Walross','Auf Pusha']],
+      ['Was macht Grimmel mit dem Schnee, den Sophie schaufelt?','Er schaufelt alles wieder zu',['Er isst ihn','Er verkauft ihn']],
+      ['Was macht Ruslan, bevor er losrennt?','Er lächelt',['Er weint','Er macht eine Durchsage']],
+      ['Woraus kriechen die Walrosse im Laden?','Aus Blutlachen',['Aus dem Kühlschrank','Aus der Kasse']],
+      ['Wie wirst du ein Walross am schnellsten los?','Das Blut aufwischen',['Es anschreien','Ihm einen Fisch geben']],
+      ['Was ist Pusha?','Ein riesiger Hund mit Menschenaugen',['Ein kleiner Hund','Ein Walross im Kostüm']],
+      ['Wann hat Viktor Geburtstag?','Am 10. Dezember',['Am 24. Dezember','Jeden Tag']],
+      ['Wer schaut immer nur zu und sagt nie etwas?','Der Zeuge',['Der Verschlucker','Herr Meier']],
+      ['Womit kämpft der Krücken-Kämpfer aus Sina Sina?','Mit Krücken',['Mit einem Besen','Mit Hummus']],
+      ['Was sagt Nina, wenn du im Weg stehst?','Wer hat hier nicht gewischt?',['Lauf, Richard!','Kasse 2, bitte!']],
+      ['Was ist bei Bernhard dem Verschlucker so riesig?','Sein Bauch',['Seine Nase','Sein Einkaufswagen']],
+      ['Wie lange beschützt dich Masik, wenn du alle Fragen richtig hast?','Eine Minute',['Eine Stunde','Für immer']],
+      ['Welche Katze will in Sophies Winter immer gestreichelt werden?','Mathilda',['Masik','Pusha']],
+      ['Was darf Richard laut Mitarbeiterakte nicht?','Die Filiale verlassen',['Hummus essen','Schlafen']],
+      ['Was hat die wahre Carolina, das man besser nicht sieht?','Ihren Bauch',['Ihre Schuhe','Ihren Führerschein']],
+      ['Was passiert, wenn du Pusha zu lange warten lässt?','Er jagt dich',['Er schläft ein','Er geht nach Hause']],
+      ['Was trägt Ruslan auf dem Rücken?','Einen zerfetzten Umhang',['Einen Rucksack voller Walrosse','Einen Einkaufskorb']]
+    ];
   const DARK = new T.Color('#2b2c30'), MID = new T.Color('#404147'), LIGHT = new T.Color('#5d5e66'), PALE = new T.Color('#8a8b93');
   const mat = (c, r) => new T.MeshStandardMaterial({ color: c, roughness: r == null ? 1 : r, metalness: 0 });
   const rnd = (() => { let s = 77; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
@@ -96,7 +122,8 @@
   function speak(t) { try { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; u.pitch = 0.55; u.rate = 0.92; u.volume = L.S && L.S().sfx !== undefined ? Math.max(0.2, L.S().sfx) : 1; speechSynthesis.speak(u); } catch (e) { /* ohne Stimme */ } }
 
   // ---------- Fragen-Fenster ----------
-  let box = null, qi = 0, order = [];
+  let box = null, qi = 0, order = [], QS = [];
+  const pickQ = () => { QS = [...QALL].sort(() => Math.random() - .5).slice(0, 6); };
   const css = 'display:block;width:100%;margin:7px 0;padding:12px;border:0;border-radius:10px;font:bold 15px Arial;cursor:pointer;';
   function close() { if (!box || box.style.display === 'none') return; box.style.display = 'none'; L.uiBlock = false; try { speechSynthesis.cancel(); } catch (e) { /* egal */ } if (L.state === 'game' && !L.paused && L.lock) L.lock(); }
   function frame(inner) {
@@ -117,7 +144,7 @@
       box.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) { if (e.target === box) close(); return; }
         const a = b.dataset.a; if (a === 'x') { close(); return; }
-        if (a === 'again') { qi = 0; ask(); return; }
+        if (a === 'again') { qi = 0; pickQ(); ask(); return; }
         if (order[+a] === QS[qi][1]) {
           L.tn && L.tn({ f: 520, fTo: 880, dur: 0.18, type: 'triangle', vol: 0.18 });
           qi++; if (qi < QS.length) { ask(); return; }
@@ -135,7 +162,7 @@
     }
     box.style.display = 'flex'; L.uiBlock = true; if (L.unlock) L.unlock();
     if (passed()) { frame('<div style="font-size:18px;margin:8px 0">„Du hast meine Prüfung in dieser Runde schon bestanden. Masik ist bei dir.“</div>'); speak('Du hast meine Prüfung in dieser Runde schon bestanden.'); return; }
-    qi = 0; ask();
+    qi = 0; pickQ(); ask();
   }
   const och = L.crateHint, oci = L.crateInteract;
   L.crateHint = () => (near() ? (passed() ? 'E: 🐕 Pusha (Prüfung bestanden)' : 'E: 🐕 Pusha: „Beantworte meine 6 Fragen …“') : och ? och() : null);
