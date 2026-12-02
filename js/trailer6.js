@@ -269,6 +269,7 @@
     d.querySelector('#trlPlay').onclick = () => { d.remove(); start(); };
   }
   function addBtn() {
+    return; // Trailer sind dauerhaft aus
     const c = document.getElementById('btnHelp'); if (!c || document.getElementById('btnTrlMenu')) return;
     const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnTrlMenu'; b.textContent = '🎬 Trailer'; b.onclick = openMenu; c.after(b);
   }
