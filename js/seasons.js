@@ -3,7 +3,7 @@
 // Gilt nur für die Hauptkarte: eigenes Wetter, verschneite Wiesen/Dächer/Bäume, bunte Blätter, Blüten …
 (function () {
   const L = window.L, T = THREE;
-  const m = new Date().getMonth();
+  const m = (window.FESTE ? FESTE.now() : new Date()).getMonth();
   const id = m >= 10 || m <= 1 ? 'winter' : m <= 4 ? 'fruehling' : m <= 7 ? 'sommer' : 'herbst';
   const SEASONS = {
     winter: { name: 'Winter', icon: '❄️', w: [['schnee', 38], ['frost', 20], ['wolkig', 17], ['nebel', 15], ['schneesturm', 10]] },
