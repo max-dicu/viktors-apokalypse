@@ -1,7 +1,7 @@
 'use strict';
 // Geburtstagsfilm für Viktor (10. Dezember): Der Admin schenkt Viktor ein Walross-Plüschtier, es verwandelt sich in ein
 // verstörendes echtes Walross, Daniel reißt es in zwei Hälften und legt aus den Organen „ALLES GUTE ZUM GEBURTSTAG VIKTOR“.
-// Läuft beim Öffnen von Türchen 10 (ab dem 10.12.) – vorher nur als Vorschau für den Admin-Skin.
+// Läuft beim Öffnen von Türchen 10 (ab dem 10.12.) – nur über den Adventskalender.
 (function () {
   const L = window.L, T = THREE;
   const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -162,11 +162,4 @@
     build(); F.ui.addEventListener('click', stop); addEventListener('keydown', onKey); addEventListener('resize', () => { if (F) { F.R.setSize(innerWidth, innerHeight, false); F.cam.aspect = innerWidth / innerHeight; F.cam.updateProjectionMatrix(); } });
     F.cam.aspect = innerWidth / innerHeight; F.cam.updateProjectionMatrix(); requestAnimationFrame(frame);
   };
-  // Vorschau-Knopf: nur mit Admin-Skin sichtbar (bis der 10. Dezember da ist)
-  addEventListener('load', () => {
-    const mb = document.querySelector('#menu .mbtns'); if (!mb) return;
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = '🎬 Geburtstagsfilm (Vorschau, nur Admin)'; b.style.cssText = 'background:#2a0a3a;border-color:#c070ff;color:#fff;display:none'; b.onclick = () => L.bdayFilm(); mb.appendChild(b);
-    const upd = () => { let adm = false; try { adm = !!(L.waechterToken && L.waechterToken()); } catch (e) { /* egal */ } b.style.display = adm ? '' : 'none'; };
-    upd(); setInterval(upd, 2000);
-  });
 })();

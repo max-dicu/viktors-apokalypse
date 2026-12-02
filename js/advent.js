@@ -133,7 +133,7 @@
     rewards: R,
     waitText: 'Die Bunker-Türchen sind noch verschweißt. Am 1. Dezember geht’s los!',
     getCoins: () => L.save.coins || 0, addCoins: n => { L.save.coins = (L.save.coins || 0) + n; L.persist(); },
-    grant: (id) => { grant(id); if (R[9] && id === R[9].id && L.bdayFilm) setTimeout(() => { try { A.close && A.close(); } catch (e) { /* egal */ } L.bdayFilm(); }, 2200); }, equip, equipped: () => (L.save.char || {}).special || '',
+    grant: (id) => { grant(id); if (R[9] && id === R[9].id && L.bdayFilm && (() => { const n = new Date(); return n.getMonth() === 11 && n.getDate() >= 10; })()) setTimeout(() => { try { A.close && A.close(); } catch (e) { /* egal */ } L.bdayFilm(); }, 2200); }, equip, equipped: () => (L.save.char || {}).special || '',
     equipText: ' ist jetzt dein Charakter-Skin!', invNote: 'Antippen zum Anziehen – auch im Menü „Charakter“ unter „Exklusive Skins“.'
   });
   L.advent = A;
