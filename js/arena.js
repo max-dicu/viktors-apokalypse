@@ -33,7 +33,7 @@
     ['p_loki', '🐍 Loki-Kräfte', 5000, 'p', ['lokidolch', 'lokizepter', 'illusion', 'tarnung']],
     ['p_koloss', '💚 Koloss-Kräfte', 6000, 'p', ['kolossfaust', 'donnerklatscher', 'erdbebensprung']],
     ['p_thor', '⚡ Thor-Kräfte', 7000, 'p', ['thorhammer', 'sturmaxt', 'gewitter']],
-    ['a_weste', '🦺 Weste (+25 Rüstung)', 1500, 'a'], ['a_panzer', '🛡️ Panzer (+50 Rüstung)', 4000, 'a'], ['a_schild', '🔰 Energieschild (blockt alle 15 s einen Treffer)', 3000, 'a']
+    ['a_weste', '🦺 Weste (+25 Rüstung)', 1500, 'a'], ['a_panzer', '🛡️ Panzer (+50 Rüstung)', 4000, 'a'], ['a_holzschild', '🪵 Holzschild (hält 60 Schaden, bricht schnell)', 800, 'a'], ['a_stahlschild', '🛡️ Stahlschild (hält 160 Schaden)', 2200, 'a'], ['a_schild', '🔰 Energieschild (hält 260 Schaden, lädt sich wieder auf)', 3000, 'a']
   ];
   const slotsOf = (k) => { const s = SHOP.find((q) => q[0] === k); return !s ? 0 : s[3] === 'p' ? s[4].filter((t) => L.ITEMS[t]).length : s[3] === 'w' ? 1 : 0; };
   const used = () => save.arenaEquip.reduce((a, k) => a + slotsOf(k), 0);
@@ -82,7 +82,7 @@
   // Menü-Knopf + Lobby-Schalter
   addEventListener('load', () => {
     const hsb = $('btnHs');
-    if (hsb) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnArena'; b.textContent = '⚔️ Arena'; hsb.parentNode.insertBefore(b, hsb.nextSibling); b.onclick = () => { AR.want = true; if (L.HS) L.HS.want = false; $('btnMp').click(); renderToggle(); L.msg('⚔️ Arena: Erstelle einen Raum und gib den Code 1–3 Freunden. Im Shop (B) kaufst du Waffen und Kräfte.', 7000); }; const s2 = document.createElement('button'); s2.className = 'btn'; s2.textContent = '🛒 Arena-Shop'; s2.onclick = openShop; b.parentNode.insertBefore(s2, b.nextSibling); }
+    if (hsb) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'btnArena'; b.textContent = '⚔️ Arena'; hsb.parentNode.insertBefore(b, hsb.nextSibling); const bb = document.createElement('button'); bb.className = 'btn'; bb.id = 'btnArenaBots'; bb.textContent = '🤖 Arena gegen Bots'; b.parentNode.insertBefore(bb, b.nextSibling); bb.onclick = () => { AR.botWant = true; AR.want = false; const pl = $('btnPlay'); if (pl) pl.click(); }; b.onclick = () => { AR.want = true; if (L.HS) L.HS.want = false; $('btnMp').click(); renderToggle(); L.msg('⚔️ Arena: Erstelle einen Raum und gib den Code 1–3 Freunden. Im Shop (B) kaufst du Waffen und Kräfte.', 7000); }; const s2 = document.createElement('button'); s2.className = 'btn'; s2.textContent = '🛒 Arena-Shop'; s2.onclick = openShop; b.parentNode.insertBefore(s2, b.nextSibling); }
     const ht = $('hsToggle');
     if (ht) {
       const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<button class="btn" id="arToggle">⚔️ Arena: AUS</button><button class="btn" id="arMap"></button><button class="btn" id="arShopB">🛒 Shop</button>'; ht.parentNode.parentNode.insertBefore(row, ht.parentNode.nextSibling);
@@ -101,6 +101,50 @@
     $('arMap').textContent = 'Karte: ' + MAPS[AR.map].n; $('arMap').disabled = !host || !AR.want;
     $('arInfo').textContent = AR.want ? 'Arena: 2–4 Spieler, jeder gegen jeden. Erster mit ' + WIN_KILLS + ' Kills gewinnt (oder die meisten nach 4 Minuten). Startwaffe: Mini-Pistole – bessere Waffen, Skin-Kräfte und Rüstung im Shop.' : '';
   }
+  // ---------- Arena alleine gegen Bots: ein Pfad mit 12 Stufen ----------
+  const LV = [
+    { n: 'Blocklinge', m: [['blockling', 3]], w: ['minipistole'], map: 0, hp: .7 },
+    { n: 'Mehr Blocklinge', m: [['blockling', 5]], w: ['minipistole'], map: 0, hp: .8 },
+    { n: 'Viktor', m: [['viktor', 2]], w: ['pistole'], map: 1, hp: .8 },
+    { n: 'Schwellengänger', m: [['schwelle', 3]], w: ['pistole'], map: 1, hp: .9 },
+    { n: 'Viktor + Blocklinge', m: [['viktor', 3], ['blockling', 3]], w: ['schrotflinte'], map: 2, hp: 1 },
+    { n: 'Die Gesichtslosen', m: [['langer', 3]], w: ['schrotflinte'], map: 2, hp: 1 },
+    { n: 'Roller-Viktoren', m: [['rollerviktor', 3]], w: ['gewehr'], map: 3, hp: 1 },
+    { n: 'Marsianer', m: [['marsianer', 4]], w: ['gewehr'], map: 3, hp: 1.1 },
+    { n: 'Greifer', m: [['greifer', 2, .7]], w: ['gewehr', 'granate'], map: 4, hp: 1 },
+    { n: 'BOSS: Daniel', m: [['daniel', 1]], w: ['schrotflinte', 'granate'], map: 4, hp: 1.6, boss: 1 },
+    { n: 'BOSS: Capybara-Daniel + Viktoren', m: [['capydaniel', 1], ['viktor', 4]], w: ['gewehr', 'schrotflinte', 'granate'], map: 5, hp: 1.4, boss: 1 },
+    { n: 'ENDBOSS: Der Rufer', m: [['rufer', 1, .5]], w: ['gewehr', 'schrotflinte', 'granate'], map: 5, hp: 1.2, boss: 1 }
+  ];
+  const ICON = { blockling: '🧱', viktor: '🧟', schwelle: '🚪', langer: '👤', rollerviktor: '🛴', marsianer: '👽', greifer: '🦑', daniel: '👮', capydaniel: '🦫', rufer: '📢' };
+  let BOTS = [];
+  const botsLeft = () => BOTS.filter((m) => !m.dead).length;
+  const path = document.createElement('div'); path.id = 'arPath'; path.hidden = true; document.body.appendChild(path);
+  { const st = document.createElement('style'); st.textContent = '#arPath{position:fixed;inset:0;z-index:62;background:radial-gradient(ellipse at 50% 30%,#2a0a0a,#07070a 70%);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px;color:#fff;font-family:Oswald,Arial,sans-serif}#arPath h2{margin:4px 0;letter-spacing:2px}#arPath .pth{position:relative;width:min(760px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;margin:12px 0}#arPath .nd{position:relative;border:2px solid #444;border-radius:14px;background:#15161d;padding:8px;text-align:center;color:#fff;font:inherit;cursor:pointer;min-height:96px}#arPath .nd.done{border-color:#3ad86a}#arPath .nd.open{border-color:#ffd84a;box-shadow:0 0 14px rgba(255,216,74,.5)}#arPath .nd.lock{opacity:.45;cursor:not-allowed}#arPath .nd.boss{background:#2a0c0c}#arPath .nd b{display:block;font-size:13px}#arPath .nd i{font-style:normal;font-size:22px;letter-spacing:2px}#arPath .nd small{display:block;color:#aaa;font-size:11px}#arPath .nd em{position:absolute;top:-10px;left:-8px;background:#c02a2a;border-radius:50%;width:26px;height:26px;line-height:26px;font-style:normal;font-size:13px}#arPath .row{display:flex;gap:8px}@media (max-width:600px){#arPath .pth{grid-template-columns:repeat(2,1fr)}}'; document.head.appendChild(st); }
+  const WN = { minipistole: '🔫 Mini-Pistole', pistole: '🔫 Pistole', schrotflinte: '💥 Schrotflinte', gewehr: '🎯 Sturmgewehr', granate: '💣 Granaten' };
+  function openPath() {
+    const done = save.arenaLvl || 0; L.uiBlock = true; if (L.unlock) L.unlock();
+    let h = '<h2>🤖 ARENA-PFAD</h2><div style="color:#ccc;font-size:14px;text-align:center;max-width:620px">Alleine gegen Monster und Bosse. Die Waffen sind pro Stufe vorgegeben – unendlich Munition. Jede Stufe schaltet die nächste frei.</div><div class="pth">';
+    LV.forEach((v, i) => { const st = i < done ? 'done' : i === done ? 'open' : 'lock'; h += '<button class="nd ' + st + (v.boss ? ' boss' : '') + '" data-i="' + i + '"><em>' + (i + 1) + '</em><i>' + v.m.map((q) => (ICON[q[0]] || '👾').repeat(Math.min(q[1], 4))).join('') + '</i><b>' + v.n + '</b><small>' + v.w.map((w) => WN[w] || w).join(' · ') + '</small><small>' + (i < done ? '✔ geschafft' : i === done ? '▶ starten' : '🔒') + '</small></button>'; });
+    h += '</div><div class="row"><button class="btn" id="arPathX">Zurück in die Welt</button></div>'; path.innerHTML = h; path.hidden = false;
+    path.querySelectorAll('.nd').forEach((b) => b.onclick = () => { const i = +b.dataset.i; if (i > (save.arenaLvl || 0)) { L.msg('🔒 Erst die Stufe davor schaffen!', 1500); return; } startBot(i); });
+    path.querySelector('#arPathX').onclick = () => { path.hidden = true; L.uiBlock = false; AR.botWant = false; };
+  }
+  function clearBots() { const E = L.ents; for (const m of BOTS) { L.scene.remove(m.rig.root); const k = E.monsters.indexOf(m); if (k >= 0) E.monsters.splice(k, 1); if (L.byId) L.byId.delete(m.key); } BOTS = []; }
+  function startBot(i) {
+    const v = LV[i]; path.hidden = true; L.uiBlock = false; clearBots(); AR.bot = i + 1; AR.map = v.map; AR.on = true; AR.t = 600; AR.kills = {}; AR.deaths = {}; L.hsPeace = true; ringWall(); respawn();
+    const lo = v.w.map((w) => ({ type: w, count: w === 'granate' ? 3 : 1, mag: (L.ITEMS[w] && L.ITEMS[w].mag) || 1 })); for (let k = 0; k < P.hot.length; k++) P.hot[k] = lo[k] || null; P.sel = 0;
+    const c = center(), R = MAPS[AR.map].r * .75; let n = 0;
+    for (const [kind, cnt, sc] of v.m) for (let q = 0; q < cnt; q++) { const a = (n++ / 6) * 6.283 + Math.random() * .5, x = c.x + Math.sin(a) * R, z = c.z + Math.cos(a) * R; const m = L.spawnMonster(kind, x, z); m.hp = Math.round(m.hp * v.hp); if (sc) m.rig.root.scale.setScalar(sc); m.home = { x: c.x, z: c.z }; m.state = 'chase'; m.tx = P.x; m.tz = P.z; m.prey = P; m.timer = 6; m.arBot = true; BOTS.push(m); }
+    L.banner('⚔️ STUFE ' + (i + 1) + ': ' + v.n, 'Besiege alle ' + BOTS.length + ' Gegner! Waffen: ' + v.w.map((w) => WN[w] || w).join(', '));
+  }
+  function botTick(dt) {
+    const c = center(), r = MAPS[AR.map].r;
+    for (const m of BOTS) { if (m.dead) continue; const dx = m.x - c.x, dz = m.z - c.z, d = Math.hypot(dx, dz); if (d > r - 1) { m.x = c.x + dx / d * (r - 1); m.z = c.z + dz / d * (r - 1); } if (m.state === 'wander' || m.state === 'search') { m.state = 'chase'; m.tx = P.x; m.tz = P.z; m.prey = P; m.timer = 4; } }
+    if (BOTS.length && !botsLeft()) { const i = AR.bot - 1, v = LV[i]; const first = (save.arenaLvl || 0) <= i; if (first) save.arenaLvl = i + 1; const coins = (v.boss ? 800 : 200) + i * 80; save.coins = (save.coins || 0) + (first ? coins : Math.round(coins / 4)); L.persist(); L.banner('🏆 STUFE ' + (i + 1) + ' GESCHAFFT!', '+' + (first ? coins : Math.round(coins / 4)) + ' 🪙' + (i + 1 < LV.length ? ' · Nächste Stufe freigeschaltet!' : ' · Du hast den ganzen Pfad geschafft!')); endBot(); setTimeout(openPath, 3500); }
+  }
+  function endBot() { AR.on = false; AR.bot = 0; L.hsPeace = false; hud.hidden = board.hidden = true; if (AR.ring) { L.scene.remove(AR.ring); AR.ring = null; } setTimeout(clearBots, 2500); }
+  L.arOpenPath = openPath;
   // ---------- Netz ----------
   function send(o) { if (L.mp && L.mp.send) L.mp.send(Object.assign({ t: 'ar' }, o)); }
   L.arMsg = function (m, from) {
@@ -116,10 +160,11 @@
     if (!hot.length) hot.push({ type: 'minipistole', count: 1, mag: 10 });
     for (let k = 0; k < P.hot.length; k++) P.hot[k] = hot[k] || null; P.sel = 0;
   }
-  function armorMax() { return (save.arenaOwned.includes('a_panzer') ? 50 : 0) + (save.arenaOwned.includes('a_weste') ? 25 : 0); }
+  function shieldMax() { if (AR.bot) return 0; const o = save.arenaOwned; return o.includes('a_schild') ? 260 : o.includes('a_stahlschild') ? 160 : o.includes('a_holzschild') ? 60 : 0; }
+  function armorMax() { if (AR.bot) return 0;  return (save.arenaOwned.includes('a_panzer') ? 50 : 0) + (save.arenaOwned.includes('a_weste') ? 25 : 0); }
   function respawn() {
     const s = spawnPoint(); if (P.vehicle && L._leaveVehicle) L._leaveVehicle(true);
-    P.x = s.x; P.z = s.z; P.y = .5; P.vx = P.vz = P.vy = 0; P.air = true; P.hp = HP; P.alive = true; AR.armor = armorMax(); AR.prot = 2; AR.shieldCd = 0; loadout();
+    P.x = s.x; P.z = s.z; P.y = .5; P.vx = P.vz = P.vy = 0; P.air = true; P.hp = HP; P.alive = true; AR.armor = armorMax(); AR.shield = shieldMax(); AR.shieldT = 0; AR.prot = 2; AR.shieldCd = 0; loadout();
   }
   function ringWall() {
     if (AR.ring) L.scene.remove(AR.ring); const c = center(), r = MAPS[AR.map].r;
@@ -151,6 +196,7 @@
   function hostEnd(win) { const m = { a: 'end', win, k: AR.kills }; send(m); finish(m); AR.next = 15; }
   // Tod in der Arena: kein Rundenende, sondern Respawn
   function arenaDeath(why) {
+    if (AR.bot) { black.style.opacity = 1; black.textContent = '💀 ' + (why || 'Erwischt') + ' – Stufe verloren'; AR.blackT = 2.5; P.hp = HP; endBot(); clearBots(); respawn(); setTimeout(openPath, 2600); return; }
     const killer = L.lastPvpFrom != null && performance.now() - (L.lastPvpT || 0) < 4000 ? L.lastPvpFrom : null;
     black.style.opacity = 1; black.textContent = '💀 ' + (why || 'Erwischt') + ' – gleich geht es weiter'; AR.blackT = 2;
     if (isHost()) hostDied(myPid(), killer); else send({ a: 'died', k: killer });
@@ -162,7 +208,7 @@
     L.hurtPlayer = function (dmg, why) {
       if (!AR.on) return oh.apply(this, arguments);
       if (AR.prot > 0 || !(dmg > 0)) return;
-      if (save.arenaOwned.includes('a_schild') && AR.shieldCd <= 0) { AR.shieldCd = 15; L.msg('🔰 Schild hat den Treffer geblockt!', 1200); L.snd.pickup && L.snd.pickup(); return; }
+      AR.shieldT = 0; if (AR.shield > 0) { const a = Math.min(AR.shield, dmg); AR.shield -= a; dmg -= a; if (AR.shield <= 0) { L.msg('💥 Dein Schild ist zerbrochen!', 1800); L.snd.hurt && L.snd.hurt(); } if (dmg <= 0) return; }
       if (AR.armor > 0) { const a = Math.min(AR.armor, dmg * .6); AR.armor -= a; dmg -= a; }
       if (P.hp - dmg <= 0) { arenaDeath(why); return; }
       P.hp -= dmg; P.hurtFlash = Math.min(1, (P.hurtFlash || 0) + dmg / 40); L.snd.hurt && L.snd.hurt();
@@ -177,20 +223,23 @@
   }
   function tick(dt) {
     if (L.state !== 'game' || !L.round) { if (AR.on) { AR.on = false; L.hsPeace = false; hud.hidden = board.hidden = true; } return; }
-    if (isHost() && AR.want && !AR.on) { if (AR.round !== L.round) { AR.round = L.round; AR.next = 6; } AR.next -= dt; if (AR.next <= 0) hostStart(); }
+    if (AR.botWant && !AR.on && path.hidden && !L.uiBlock) { AR.botWant = false; openPath(); }
+    if (isHost() && AR.want && !AR.on && !AR.bot) { if (AR.round !== L.round) { AR.round = L.round; AR.next = 6; } AR.next -= dt; if (AR.next <= 0) hostStart(); }
     if (AR.blackT > 0) { AR.blackT -= dt; if (AR.blackT <= 0) black.style.opacity = 0; }
     if (!AR.on) { hud.hidden = board.hidden = true; return; }
-    AR.prot = Math.max(0, AR.prot - dt); AR.shieldCd = Math.max(0, AR.shieldCd - dt); P.spawnProt = Math.max(P.spawnProt || 0, 1.5);
-    if (isHost()) { AR.t -= dt; AR.sendT = (AR.sendT || 0) - dt; if (AR.sendT <= 0) { AR.sendT = 2; send({ a: 'state', k: AR.kills, d: AR.deaths, t: AR.t }); } if (AR.t <= 0) { const top = Object.entries(AR.kills).sort((a, b) => b[1] - a[1])[0]; hostEnd(top ? +top[0] : myPid()); return; } }
+    AR.prot = Math.max(0, AR.prot - dt); AR.shieldCd = Math.max(0, AR.shieldCd - dt); AR.shieldT = (AR.shieldT || 0) + dt; if (save.arenaOwned.includes('a_schild') && !AR.bot && AR.shieldT > 6 && AR.shield < 260) AR.shield = Math.min(260, AR.shield + 10 * dt); P.spawnProt = Math.max(P.spawnProt || 0, 1.5);
+    if (AR.bot) { botTick(dt); } else if (isHost()) { AR.t -= dt; AR.sendT = (AR.sendT || 0) - dt; if (AR.sendT <= 0) { AR.sendT = 2; send({ a: 'state', k: AR.kills, d: AR.deaths, t: AR.t }); } if (AR.t <= 0) { const top = Object.entries(AR.kills).sort((a, b) => b[1] - a[1])[0]; hostEnd(top ? +top[0] : myPid()); return; } }
     else AR.t = Math.max(0, AR.t - dt);
     // Grenze der Mini-Karte
     if (P.vehicle && L._leaveVehicle) L._leaveVehicle(true);
     const c = center(), r = MAPS[AR.map].r, dx = P.x - c.x, dz = P.z - c.z, d = Math.hypot(dx, dz); if (d > r - 1) { P.x = c.x + dx / d * (r - 1); P.z = c.z + dz / d * (r - 1); }
     // unendlich Munition
     for (const h of P.hot) if (h && L.ITEMS[h.type] && L.ITEMS[h.type].mag) h.mag = L.ITEMS[h.type].mag;
+    AR.gT = (AR.gT || 0) + dt; if (AR.gT > 6) { AR.gT = 0; for (const h of P.hot) if (h && h.type === 'granate' && h.count < 3) h.count++; }
     if (AR.ring) AR.ring.material.opacity = .12 + Math.sin(performance.now() / 300) * .05;
     const mine = AR.kills[myPid()] || 0;
-    hud.hidden = false; hud.textContent = `⚔️ ${MAPS[AR.map].n} · ${Math.floor(AR.t / 60)}:${String(Math.floor(AR.t % 60)).padStart(2, '0')} · ${mine} Kills · ❤ ${Math.ceil(P.hp)}${AR.armor > 0 ? ' · 🛡️ ' + Math.ceil(AR.armor) : ''}${save.arenaOwned.includes('a_schild') ? (AR.shieldCd > 0 ? ' · 🔰 ' + Math.ceil(AR.shieldCd) + 's' : ' · 🔰 bereit') : ''}`;
+    hud.hidden = false; hud.textContent = `⚔️ ${MAPS[AR.map].n} · ${Math.floor(AR.t / 60)}:${String(Math.floor(AR.t % 60)).padStart(2, '0')} · ${mine} Kills · ❤ ${Math.ceil(P.hp)}${AR.armor > 0 ? ' · 🛡️ ' + Math.ceil(AR.armor) : ''}${AR.shield > 0 ? ' · 🔰 ' + Math.ceil(AR.shield) : shieldMax() ? ' · 🔰 kaputt' : ''}${AR.bot ? ' · 🤖 ' + botsLeft() + ' Gegner' : ''}`;
+    if (AR.bot) { board.hidden = true; return; }
     board.hidden = false; board.innerHTML = '<b>🏆 Kills</b><br>' + pids().map((p) => ({ p, k: AR.kills[p] || 0 })).sort((a, b) => b.k - a.k).map((o) => `${nameOf(o.p)}: ${o.k} <small style="opacity:.6">(${AR.deaths[o.p] || 0} ☠)</small>`).join('<br>');
   }
 })();

@@ -1653,6 +1653,7 @@
     E.monsters.push(m);
     return m;
   }
+  L.spawnMonster = spawnMonster;
   function monsterHear(m, x, z, inten, d, src) {
     if (m.state === 'attack' || m.calmT > 0) return;
     const was = m.state;
@@ -1759,7 +1760,7 @@
     }
     m.calmT = (m.calmT || 0) - dt; m.callCd = (m.callCd || 0) - dt;
     // friedliche Welt: jagt niemanden, solange es nicht angegriffen wurde
-    const peaceful = !!(L.hsPeace || (m.isl && m.isl.peace && !((m.angryT = (m.angryT || 0) - dt) > 0)));
+    const peaceful = !!((L.hsPeace && !m.arBot) || (m.isl && m.isl.peace && !((m.angryT = (m.angryT || 0) - dt) > 0)));
     if (peaceful && (m.state === 'chase' || m.state === 'investigate' || m.state === 'attack' || m.alertT > 0)) { m.state = 'wander'; m.prey = null; m.alertT = 0; m.timer = 0; m.tx = m.x; m.tz = m.z; }
     else if (m.isl && m.isl.peace && m.angryT > 0 && m.prey && !m.prey.dead && m.prey.alive !== false && m.state !== 'attack' && L.dist(m.x, m.z, m.prey.x, m.prey.z) < 120) { m.state = 'chase'; m.tx = m.prey.x; m.tz = m.prey.z; m.timer = 2; m.alertT = 0; }
     // Raserei, solange GROSSE MAMA da ist: alle stürmen auf den nächsten Spieler zu
