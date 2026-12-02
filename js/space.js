@@ -525,7 +525,7 @@
 #spHud .hurt{position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(255,40,40,.9);opacity:0}
 #spHud .fade{position:absolute;inset:0;background:#000;opacity:0}
 #spHud .comp{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:14px;background:rgba(0,10,30,.5);padding:4px 12px;border-radius:9px}
-#spMap{position:fixed;inset:5vh 5vw;z-index:31;background:rgba(2,4,14,.92);border:1px solid #3a5a8a;border-radius:18px;display:none;pointer-events:auto}#spMap canvas{width:100%;height:100%}
+body.touch #spHud .keys{display:none}#spMap{position:fixed;inset:5vh 5vw;z-index:31;background:rgba(2,4,14,.92);border:1px solid #3a5a8a;border-radius:18px;display:none;pointer-events:auto}#spMap canvas{width:100%;height:100%}
 #spTouch{position:fixed;inset:0;z-index:32;pointer-events:none;display:none}#spTouch .joy{position:absolute;left:18px;bottom:18px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);pointer-events:auto}
 #spTouch .bt{position:absolute;pointer-events:auto;width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,40,80,.5);color:#fff;font:700 14px Arial}`;
   document.head.appendChild(st);
@@ -538,12 +538,20 @@
   // Touch-Steuerung
   const tEl = document.createElement('div'); tEl.id = 'spTouch'; tEl.innerHTML = '<div class="joy"></div>'; document.body.appendChild(tEl);
   const tb = (txt, css, on, off) => { const b = document.createElement('button'); b.className = 'bt'; b.textContent = txt; b.style.cssText = css; b.addEventListener('touchstart', (e) => { e.preventDefault(); on(); }, { passive: false }); b.addEventListener('touchend', (e) => { e.preventDefault(); if (off) off(); }, { passive: false }); tEl.appendChild(b); };
+  // Umsehen durch Wischen (rechte Bildschirmhälfte) – zu Fuß und im Flug
+  { const lk = document.createElement('div'); lk.style.cssText = 'position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto'; tEl.appendChild(lk); let lid = null, lx = 0, ly = 0; lk.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault(); }, { passive: false }); lk.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === lid) { L.mouse.dx += (t.clientX - lx) * 2.2; L.mouse.dy += (t.clientY - ly) * 2.2; lx = t.clientX; ly = t.clientY; } e.preventDefault(); }, { passive: false }); lk.addEventListener('touchend', () => { lid = null; }); }
   tb('GAS', 'right:100px;bottom:20px', () => { touch.thrust = 1; }, () => { touch.thrust = 0; });
   tb('🔥', 'right:20px;bottom:100px', () => { touch.fire = 1; }, () => { touch.fire = 0; });
   tb('BREMS', 'right:180px;bottom:20px', () => { touch.brake = 1; }, () => { touch.brake = 0; });
   tb('E', 'right:20px;bottom:20px', () => { L.pressed.add('KeyE'); });
   tb('👁', 'right:20px;top:20px', () => { L.pressed.add('KeyV'); });
   tb('🗺', 'right:100px;top:20px', () => { L.pressed.add('KeyM'); });
+  // Knöpfe zu Fuß (Mutterschiff, eigenes Schiff, Inseln, Raumanzug)
+  tb('⤴️', 'right:100px;bottom:20px', () => { L.pressed.add('Space'); L.keys.Space = true; }, () => { L.keys.Space = false; });
+  tb('🏃', 'right:180px;bottom:20px', () => { L.keys.ShiftLeft = !L.keys.ShiftLeft; });
+  tb('⬇️', 'right:180px;bottom:100px', () => { L.keys.ControlLeft = true; L.keys.KeyC = true; }, () => { L.keys.ControlLeft = false; L.keys.KeyC = false; });
+  { const bs = [...tEl.querySelectorAll('button.bt')]; const mode = { GAS: 'fly', BREMS: 'fly', '⤴️': 'walk', '🏃': 'walk', '⬇️': 'eva' }; bs.forEach((b) => { if (mode[b.textContent]) b.dataset.m = mode[b.textContent]; });
+    setInterval(() => { if (!L.isTouch || !SP.active) return; const fly = ['fly', 'ascent', 'descent', 'jump', 'tunnel', null].includes(SP.mode); for (const b of bs) { const m = b.dataset.m; if (!m) continue; b.style.display = m === 'fly' ? (fly ? '' : 'none') : m === 'walk' ? (!fly ? '' : 'none') : (SP.mode === 'eva' ? '' : 'none'); } if (fly && L.keys.ShiftLeft && !L.keys.__shiftKb) L.keys.ShiftLeft = false; }, 200); }
   { const j = tEl.querySelector('.joy'); let id = null, cx = 0, cy = 0; j.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; id = t.identifier; const r = j.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; e.preventDefault(); }, { passive: false }); j.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === id) { touch.x = clamp((t.clientX - cx) / 70, -1, 1); touch.y = clamp((t.clientY - cy) / 70, -1, 1); if (SP.mode !== 'fly' && SP.mode !== 'ascent' && SP.mode !== 'descent') { SP.walkJoy = { x: touch.x, y: touch.y }; } } e.preventDefault(); }, { passive: false }); j.addEventListener('touchend', () => { id = null; touch.x = touch.y = 0; SP.walkJoy = null; }); }
 
   function enterSpaceMode() {
