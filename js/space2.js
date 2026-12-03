@@ -282,38 +282,50 @@
   // ================= DER SPALT & DER ZEUGE =================
   const Z = SP.Z = { hp: 4000, max: 4000, ko: 0, g: null, atk: null, atkT: 4, shards: [], waves: [], beam: null, portals: [], page: 0 };
   function buildZeuge() {
-    const g = new T.Group(), skin = std(0xc8d4e8, .55), robe = std(0x3a1a5a, .7, .1), gold = std(0xd8a840, .3, .8, { emissive: 0x302000 }), dark = std(0x120a1a, .8);
+    // Riesiger, kahler kosmischer Beobachter: gewaltiger Schädel, schwere Stirn, leuchtend weiße Augen, Toga + dunkler Umhang mit hohem Kragen, Steinthron
+    const g = new T.Group(), skin = std(0xd6dbe6, .5), toga = std(0xe2ded4, .85), cape = std(0x1a1f42, .7, .1), trim = std(0xd8a840, .3, .8, { emissive: 0x302000 }), stone = std(0x2a2638, .85, .1), rune = basic(0x9a70ff);
+    const box = (w, h, d, m, x, y, z, rx, ry, rz) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; };
+    const sph = (r, m, x, y, z, sx, sy, sz, par) => { const o = new T.Mesh(new T.SphereGeometry(r, 28, 20), m); o.position.set(x, y, z); o.scale.set(sx || 1, sy || sx || 1, sz || sx || 1); (par || g).add(o); return o; };
+    const limb = (a, b, r0, r1, m) => { const d = b.clone().sub(a), o = new T.Mesh(new T.CylinderGeometry(r1, r0, d.length(), 14), m); o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); g.add(o); return o; };
     // Thron
-    const seat = new T.Mesh(new T.BoxGeometry(120, 30, 90), dark); seat.position.set(0, 15, -10); g.add(seat);
-    const back = new T.Mesh(new T.BoxGeometry(130, 260, 20), dark); back.position.set(0, 130, -60); g.add(back);
-    for (let i = 0; i < 7; i++) { const rn = new T.Mesh(new T.TorusGeometry(10 + i * 2, 1.2, 6, 24), basic(0x9a60ff)); rn.position.set(0, 60 + i * 30, -49); g.add(rn); }
-    // Körper (sitzend)
-    const pts = []; for (let i = 0; i <= 10; i++) { const y = i / 10; pts.push(new T.Vector2(34 - y * 12 + Math.sin(y * 3) * 3, y * 120)); }
-    const body = new T.Mesh(new T.LatheGeometry(pts, 24), robe); body.position.set(0, 30, -20); g.add(body);
-    const trim = new T.Mesh(new T.TorusGeometry(24, 2.5, 8, 24), gold); trim.rotation.x = Math.PI / 2; trim.position.set(0, 148, -20); g.add(trim);
-    for (const s of [-1, 1]) { const leg = new T.Mesh(new T.BoxGeometry(26, 22, 70), robe); leg.position.set(s * 18, 38, 20); g.add(leg); const shin = new T.Mesh(new T.BoxGeometry(22, 50, 22), robe); shin.position.set(s * 18, 10, 52); g.add(shin);
-      const arm = new T.Mesh(new T.CylinderGeometry(8, 7, 70, 10), robe); arm.position.set(s * 40, 110, 0); arm.rotation.x = .9; arm.rotation.z = s * .15; g.add(arm);
-      const hand = new T.Mesh(new T.SphereGeometry(10, 12, 10), skin); hand.scale.set(1, .7, 1.3); hand.position.set(s * 40, 62, 44); g.add(hand); if (s > 0) g.userData.hand = hand; }
-    // Kopf
-    const neck = new T.Group(); neck.position.set(0, 156, -18); g.add(neck);
-    const head = new T.Mesh(new T.SphereGeometry(30, 32, 24), skin); head.scale.set(1, 1.22, 1.05); head.position.y = 34; neck.add(head);
-    const brow = new T.Mesh(new T.TorusGeometry(22, 4, 8, 24, Math.PI), skin); brow.position.set(0, 44, 22); brow.rotation.x = -.2; neck.add(brow);
-    for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(7, 10, 8), skin); ear.scale.set(.5, 1.2, .9); ear.position.set(s * 30, 36, 0); neck.add(ear); }
+    box(140, 34, 104, stone, 0, 17, -6); box(160, 300, 26, stone, 0, 150, -66); const arch = new T.Mesh(new T.CylinderGeometry(80, 80, 26, 32, 1, false, 0, Math.PI), stone); arch.rotation.set(Math.PI / 2, 0, Math.PI / 2); arch.position.set(0, 300, -66); g.add(arch);
+    for (const s2 of [-1, 1]) { box(22, 24, 96, stone, s2 * 76, 58, -4); box(22, 58, 22, stone, s2 * 76, 29, 38); box(20, 330, 20, stone, s2 * 82, 165, -66); const orb = sph(12, basic(0xb080ff), s2 * 82, 340, -66); void orb; }
+    for (let i = 0; i < 9; i++) box(4, 22 + (i % 3) * 10, 2, rune, -40 + i * 10, 120 + (i % 2) * 70, -52);
+    // Umhang mit hohem Kragen
+    const cp = new T.Mesh(new T.CylinderGeometry(46, 62, 120, 24, 1, true, Math.PI * .5, Math.PI), cape); cp.material.side = T.DoubleSide; cp.position.set(0, 84, -20); g.add(cp);
+    for (const s2 of [-1, 1]) box(8, 70, 46, cape, s2 * 30, 168, -34, 0, s2 * .5, s2 * .25);
+    // Toga (sitzend)
+    const pts = []; for (let i = 0; i <= 12; i++) { const y = i / 12; pts.push(new T.Vector2(36 + Math.sin(y * Math.PI) * 6 - y * 4 + (y > .85 ? -(y - .85) * 150 : 0), y * 98)); } const body = new T.Mesh(new T.LatheGeometry(pts, 28), toga); body.position.set(0, 34, -16); g.add(body);
+    limb(V3(0, 110, -14), V3(-36, 48, 8), 9, 9, trim); // goldene Schärpe quer über die Brust
+    const belt = new T.Mesh(new T.TorusGeometry(37, 3, 8, 28), trim); belt.rotation.x = Math.PI / 2; belt.position.set(0, 62, -16); g.add(belt);
+    for (const s2 of [-1, 1]) { box(32, 26, 80, toga, s2 * 21, 46, 22); box(28, 58, 28, toga, s2 * 21, 15, 58); box(26, 10, 40, std(0x5a4030, .7), s2 * 21, -10, 66);
+      // Arme: Schulter → Ellbogen → Hand auf der Armlehne
+      const sh = V3(s2 * 44, 122, -14), el = V3(s2 * 58, 78, 8), ha = V3(s2 * 70, 74, 44); limb(sh, el, 13, 11, toga); limb(el, ha, 10, 9, skin); sph(16, toga, sh.x, sh.y, sh.z, 1, .9, 1);
+      const hand = sph(10, skin, ha.x, ha.y, ha.z + 4, 1, .6, 1.4); if (s2 > 0) g.userData.hand = hand; for (let f = 0; f < 4; f++) { const fg = new T.Mesh(new T.CylinderGeometry(2.2, 2, 14, 8), skin); fg.rotation.x = Math.PI / 2 - .5; fg.position.set(ha.x - 6 + f * 4, ha.y - 4, ha.z + 18); g.add(fg); } }
+    // Kopf: gewaltiger kahler Schädel
+    const neck = new T.Group(); neck.position.set(0, 128, -16); g.add(neck);
+    const nk = new T.Mesh(new T.CylinderGeometry(13, 15, 30, 16), skin); nk.position.y = 10; neck.add(nk);
+    const head = sph(34, skin, 0, 56, -6, 1, 1.32, 1.12, neck); // riesige Kuppel
+    sph(26, skin, 0, 34, 10, 1, 1.05, .95, neck); // Gesicht / Kiefer
+    const brow = new T.Mesh(new T.BoxGeometry(56, 10, 14), skin); brow.position.set(0, 50, 25); brow.rotation.x = -.15; neck.add(brow);
+    for (const s2 of [-1, 1]) { sph(9, skin, s2 * 15, 50, 27, 1.2, .7, .8, neck); sph(8, skin, s2 * 19, 33, 24, 1, .8, .8, neck); sph(8, skin, s2 * 34, 42, -2, .45, 1.3, .9, neck); }
+    const nose = new T.Mesh(new T.BoxGeometry(7, 20, 9), skin); nose.position.set(0, 36, 33); nose.rotation.x = -.25; neck.add(nose);
+    sph(10, skin, 0, 14, 22, 1, .8, .9, neck); const mouth = new T.Mesh(new T.BoxGeometry(17, 2, 2), std(0x6a5a64, .7)); mouth.position.set(0, 23, 31); neck.add(mouth);
     const eyes = [], lids = [];
-    for (const s of [-1, 1]) {
-      const e = new T.Group(); e.position.set(s * 11, 40, 25); neck.add(e);
-      const ball = new T.Mesh(new T.SphereGeometry(8, 16, 12), std(0xffffff, .2)); e.add(ball);
-      const iris = new T.Mesh(new T.SphereGeometry(4.2, 12, 10), basic(0x4a2a8a)); iris.position.z = 5.6; iris.scale.z = .4; e.add(iris);
-      const pup = new T.Mesh(new T.SphereGeometry(2.2, 10, 8), basic(0x000000)); pup.position.z = 7.4; pup.scale.z = .4; e.add(pup);
-      const glow = glowSprite(0xc080ff, 30, 0); glow.position.z = 8; e.add(glow); e.userData.glow = glow;
-      const lid = new T.Mesh(new T.SphereGeometry(8.6, 16, 10, 0, 6.283, 0, Math.PI / 2), skin); lid.scale.y = .05; lid.rotation.x = .2; e.add(lid);
+    for (const s2 of [-1, 1]) {
+      const e = new T.Group(); e.position.set(s2 * 12, 43, 27); neck.add(e);
+      const sock = new T.Mesh(new T.SphereGeometry(7.5, 16, 12), basic(0x101018)); sock.scale.z = .5; e.add(sock);
+      const ball = new T.Mesh(new T.SphereGeometry(5.8, 16, 12), basic(0xf4f6ff)); ball.position.z = 2.2; e.add(ball); // leuchtend weiß, keine Pupille
+      const glow = glowSprite(0xe8e0ff, 34, 0); glow.position.z = 8; e.add(glow); e.userData.glow = glow;
+      const lid = new T.Mesh(new T.SphereGeometry(7.2, 16, 10, 0, 6.283, 0, Math.PI / 2), skin); lid.scale.y = .05; lid.rotation.x = .2; lid.position.z = 1.5; e.add(lid);
       eyes.push(e); lids.push(lid);
     }
-    const mouth = new T.Mesh(new T.TorusGeometry(6, 1, 6, 16, Math.PI), std(0x6a3a4a, .7)); mouth.position.set(0, 18, 30); mouth.rotation.z = Math.PI; neck.add(mouth);
-    const aura = glowSprite(0x8a50ff, 600, .25); aura.position.y = 150; g.add(aura);
-    const kos = new T.Group(); kos.position.set(0, 80, 0); neck.add(kos); for (let i = 0; i < 5; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: L.textTex('💫', 64, 64, 'rgba(0,0,0,0)', '#fff', '48px Arial'), transparent: true })); s.scale.set(16, 16, 1); s.position.set(Math.cos(i * 1.26) * 30, 0, Math.sin(i * 1.26) * 30); kos.add(s); } kos.visible = false;
-    const nm = label('DER ZEUGE', '#d0a0ff'); nm.scale.set(220, 32, 1); nm.position.y = 290; g.add(nm);
+    const aura = glowSprite(0x8a70ff, 640, .22); aura.position.y = 170; g.add(aura);
+    const kos = new T.Group(); kos.position.set(0, 110, 0); neck.add(kos); for (let i = 0; i < 5; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: L.textTex('💫', 64, 64, 'rgba(0,0,0,0)', '#fff', '48px Arial'), transparent: true })); sp.scale.set(18, 18, 1); sp.position.set(Math.cos(i * 1.26) * 34, 0, Math.sin(i * 1.26) * 34); kos.add(sp); } kos.visible = false;
+    const nm = label('DER ZEUGE', '#d0a0ff'); nm.scale.set(220, 32, 1); nm.position.y = 370; g.add(nm);
     g.scale.setScalar(2.4); g.position.set(0, -120, -1500); g.userData = Object.assign(g.userData, { neck, head, eyes, lids, kos });
+    // Kollisions-Boxen (lokal, vor Skalierung): Thron, Armlehnen, Körper, Beine, Kopf
+    g.userData.cols = [[-70, -20, -60, 70, 34, 50], [-82, 0, -80, 82, 345, -52], [-88, 40, -52, -64, 72, 44], [64, 40, -52, 88, 72, 44], [-46, 34, -56, 46, 126, 30], [-40, -16, 0, 40, 58, 86], [-38, 126, -50, 38, 222, 36]];
     return g;
   }
   SP.buildRift = function () {
@@ -347,35 +359,50 @@
     const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); const lines = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x40ffe0, transparent: true, opacity: .6, fog: false })); U.add(lines); Z.lines = lines;
     const plat = new T.Mesh(new T.CylinderGeometry(560, 420, 60, 8), std(0x1a1028, .7, .3, { emissive: 0x0a0418 })); plat.position.set(0, -160, -1450); U.add(plat);
     Z.g = buildZeuge(); U.add(Z.g);
-    Z.tg = { pos: () => Z.g.userData.head.getWorldPosition(tv2), r: 95, alive: () => Z.ko <= 0 && SP.uni === 'rift', hit: (d) => zeugeHit(d * 1.5) };
+    Z.tg = { pos: () => Z.g.userData.head.getWorldPosition(tv2), r: 110, alive: () => Z.ko <= 0 && SP.uni === 'rift', hit: (d) => zeugeHit(d * 1.5) };
     Z.tgB = { pos: () => tv2.set(0, 200, -1450), r: 170, alive: () => Z.ko <= 0 && SP.uni === 'rift', hit: (d) => zeugeHit(d) };
     SP.targets.push(Z.tg, Z.tgB);
     const home = SP.wormhole(V3(0, 200, 2600), '#ffffff', '#40ffe0', null, '⟲ HEIMWEG'); home.home = true;
-    Z.atkT = 5; Z.atk = null; Z.portals = [];
+    Z.atkT = 5; Z.atk = null; Z.portals = []; buildUniCrystals();
     if (Z.ko > 0) openPortals(); else SP.msg('👁 DER ZEUGE sieht dich. Schieß ihn mit deinen Lasern K.O.!', 5000);
   };
   function zeugeHit(d, remote) {
     if (Z.ko > 0 || !Z.g) return; if (!remote && SP.netZ) SP.netZ(d); Z.hp -= d; SP.emit(Z.g.userData.head.getWorldPosition(tv2), V3(0, 0, 0), '#d0a0ff', .4, 40);
-    if (Z.hp <= 0) { Z.hp = 0; Z.ko = 150; endAttack(); L.banner('💫 DER ZEUGE IST K.O.!', 'Der Spalt öffnet die Tore zu 500 Universen – flieg schnell durch eins! (Q/R: andere Tore)'); openPortals(); L.save.coins = (L.save.coins || 0) + 5000; L.persist(); }
+    if (Z.hp <= 0) { Z.hp = 0; Z.ko = 240; endAttack(); L.banner('💫 DER ZEUGE IST K.O.!', 'Jetzt leuchten die Kristalle: jeder ist ein eigenes Universum (' + SP.UNI_N + ' Stück) – flieg in einen hinein!'); openPortals(); L.save.coins = (L.save.coins || 0) + 5000; L.persist(); }
   }
   function endAttack() { if (Z.beam) { SP.U.remove(Z.beam); Z.beam = null; } for (const s of Z.shards) SP.U.remove(s.m); Z.shards.length = 0; for (const w of Z.waves) SP.U.remove(w.m); Z.waves.length = 0; Z.atk = null; }
-  function openPortals() {
-    for (const p of Z.portals) SP.U.remove(p.g); Z.portals.length = 0;
-    const N = 12;
-    for (let i = 0; i < N; i++) {
-      const n = Z.page * N + i + 1; if (n > SP.UNI_N) break; const pr = SP.uniParams(n);
-      const a = i / N * 6.283, pos = V3(Math.cos(a) * 280, 300 + Math.sin(a) * 280, -450);
-      const g = new T.Group(); g.position.copy(pos);
-      const ring = new T.Mesh(new T.TorusGeometry(55, 5, 10, 40), std(0x202030, .3, .8, { emissive: new T.Color(pr.neb[0]).multiplyScalar(.7) })); g.add(ring);
-      const disc = new T.Mesh(new T.CircleGeometry(52, 40), swirlMat(pr.neb[0], pr.neb[1])); g.add(disc);
-      const lb = label('Nr. ' + n + ' · ' + pr.name, '#ffffff'); lb.scale.set(130, 18, 1); lb.position.y = 66; g.add(lb);
-      g.lookAt(0, 200, 1800); SP.U.add(g); Z.portals.push({ g, disc, pos, n, c1: pr.neb[0], c2: pr.neb[1] });
-    }
-    const pl = label('◀ Q · Tore ' + (Z.page * N + 1) + '–' + Math.min(SP.UNI_N, Z.page * N + N) + ' von ' + SP.UNI_N + ' · R ▶', '#ffd060'); pl.scale.set(320, 44, 1); pl.position.set(0, 300, -450); SP.U.add(pl); Z.portals.push({ g: pl, pos: V3(0, 1e9, 0) });
+  // Jeder Kristall an den Schluchtwänden ist ein eigenes Universum (1 … SP.UNI_N). Nur solange DER ZEUGE K.O. ist, leuchten sie und lassen dich hinein.
+  function buildUniCrystals() {
+    const N = SP.UNI_N, geo = new T.OctahedronGeometry(1, 0), dim = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .25, metalness: .4, flatShading: true, emissive: 0x080410 }), lit = new T.MeshBasicMaterial({ color: 0xffffff, fog: false });
+    const m = new T.InstancedMesh(geo, dim, N), o = new T.Object3D(), pos = [], col = [], rr = rng(4711);
+    for (let n = 1; n <= N; n++) { const side = n % 2 ? -1 : 1, idx = Math.floor((n - 1) / 2), c = idx % 25, row = Math.floor(idx / 25);
+      const p = V3(side * (290 + (row % 3) * 26 + rr() * 20), -430 + row * 66 + rr() * 16, 2700 - c * 225 + (row % 2) * 110); pos.push(p);
+      o.position.copy(p); o.rotation.set(rr() * .4, rr() * 3, rr() * .4); o.scale.set(20, 38, 20); o.updateMatrix(); m.setMatrixAt(n - 1, o.matrix);
+      const pr = SP.uniParams(n); const cc = new T.Color(pr.neb[0]); col.push(cc.clone()); m.setColorAt(n - 1, cc); }
+    m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; SP.U.add(m);
+    const glow = new T.Points(new T.BufferGeometry().setFromPoints(pos), new T.PointsMaterial({ size: 70, map: SP.TX.dot, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false, vertexColors: true }));
+    glow.geometry.setAttribute('color', new T.Float32BufferAttribute(col.flatMap((c) => [c.r, c.g, c.b]), 3)); SP.U.add(glow);
+    Z.crys = { m, pos, col, dim, lit, glow, near: -1, lab: null, warnT: 0 };
   }
-  function closePortals() { for (const p of Z.portals) SP.U.remove(p.g); Z.portals.length = 0; }
+  function openPortals() { if (!Z.crys) return; Z.crys.m.material = Z.crys.lit; Z.crys.glow.material.opacity = .85; }
+  function closePortals() { if (!Z.crys) return; Z.crys.m.material = Z.crys.dim; Z.crys.glow.material.opacity = 0; if (Z.crys.lab) { SP.U.remove(Z.crys.lab); Z.crys.lab = null; Z.crys.near = -1; } }
+  function crystalUpdate(dt) { const C = Z.crys; if (!C) return; C.warnT -= dt; let best = -1, bd = 420;
+    for (let i = 0; i < C.pos.length; i++) { const d = ship.pos.distanceTo(C.pos[i]); if (d < bd) { bd = d; best = i; } }
+    if (best !== C.near) { if (C.lab) { SP.U.remove(C.lab); C.lab = null; } C.near = best; if (best >= 0) { const n = best + 1, pr = SP.uniParams(n); C.lab = label((Z.ko > 0 ? '💎 ' : '🔒 ') + 'Nr. ' + n + ' · ' + pr.name, Z.ko > 0 ? '#ffffff' : '#9a8aa8'); C.lab.scale.set(150, 21, 1); C.lab.position.copy(C.pos[best]).add(V3(0, 60, 0)); SP.U.add(C.lab); } }
+    if (best >= 0 && bd < 40) { const n = best + 1;
+      if (Z.ko > 0 && SP.mode === 'fly') { const c = C.col[best]; SP.enterTunnel({ target: n, c1: '#' + c.getHexString(), c2: '#ffffff' }); return true; }
+      tv.subVectors(ship.pos, C.pos[best]).normalize(); ship.pos.copy(C.pos[best]).addScaledVector(tv, 41); ship.spd = Math.min(ship.spd, 40);
+      if (C.warnT <= 0) { C.warnT = 3; SP.msg('🔒 Die Kristalle sind versiegelt – schieß erst DEN ZEUGEN K.O.!', 2500); } }
+    return false; }
+  // Kollision: Du kannst nicht durch Thron, Körper oder Plattform fliegen
+  function zeugeCollide() { if (!Z.g || SP.mode !== 'fly') return; const sc = Z.g.scale.x, gp = Z.g.position, m = 14; let hit = false;
+    for (let pass = 0; pass < 4; pass++) for (const c of Z.g.userData.cols) { const x0 = gp.x + c[0] * sc - m, y0 = gp.y + c[1] * sc - m, z0 = gp.z + c[2] * sc - m, x1 = gp.x + c[3] * sc + m, y1 = gp.y + c[4] * sc + m, z1 = gp.z + c[5] * sc + m; const p = ship.pos;
+      if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && p.z > z0 && p.z < z1) { const opts = [[p.x - x0, 'x', x0], [x1 - p.x, 'x', x1], [p.y - y0, 'y', y0], [y1 - p.y, 'y', y1], [p.z - z0, 'z', z0], [z1 - p.z, 'z', z1]].sort((a, b) => a[0] - b[0]); p[opts[0][1]] = opts[0][2]; hit = true; } }
+    { const p = ship.pos; for (const c of Z.g.userData.cols) if (p.x > gp.x + c[0] * sc - m && p.x < gp.x + c[3] * sc + m && p.y > gp.y + c[1] * sc - m && p.y < gp.y + c[4] * sc + m && p.z > gp.z + c[2] * sc - m && p.z < gp.z + c[5] * sc + m) { p.z = Math.max(p.z, gp.z + c[5] * sc + m + 1); p.y = Math.max(p.y, gp.y + 40); } } // steckt man in einer Ecke fest: nach vorne raus
+    { const p = ship.pos, dx = p.x, dz = p.z + 1450, r = Math.hypot(dx, dz); if (r < 575 && p.y > -205 && p.y < -115) { p.y = p.y > -160 ? -115 : -205; hit = true; } }
+    if (hit) { ship.spd = Math.min(ship.spd, 30); ship.vel.multiplyScalar(.2); Z.bumpT = (Z.bumpT || 0) - 1; if (Z.bumpT <= 0) { Z.bumpT = 60; SP.msg('💥 Da kommst du nicht durch!', 1200); } } }
   function riftUpdate(dt) {
-    if (!Z.g) return; const ud = Z.g.userData, t = SP.t;
+    if (!Z.g) return; const ud = Z.g.userData, t = SP.t; zeugeCollide(); if (SP.mode === 'fly' && crystalUpdate(dt)) return;
     if (Z.lines) Z.lines.material.opacity = .35 + Math.sin(t * 3) * .25;
     const shipW = ship.pos;
     // Kopf und Augen folgen dir
@@ -383,9 +410,8 @@
     else { ud.neck.rotation.set(.6, .3, .35); for (const l of ud.lids) l.scale.y = 1; ud.kos.visible = true; ud.kos.rotation.y += dt * 2; }
     if (Z.ko > 0) {
       Z.ko -= dt;
-      for (const p of Z.portals) { if (p.disc) { p.disc.material.uniforms.t.value = t; if (SP.mode === 'fly' && ship.pos.distanceTo(p.pos) < 52) { SP.enterTunnel({ target: p.n, c1: p.c1, c2: p.c2 }); return; } } }
-      if (L.hit('KeyR')) { Z.page = (Z.page + 1) % Math.ceil(SP.UNI_N / 12); openPortals(); } if (L.hit('KeyQ')) { Z.page = (Z.page + Math.ceil(SP.UNI_N / 12) - 1) % Math.ceil(SP.UNI_N / 12); openPortals(); }
-      if (Z.ko <= 0) { Z.hp = Z.max; closePortals(); SP.msg('👁 DER ZEUGE ist wieder wach!', 4000); Z.atkT = 4; }
+      if (Z.crys) Z.crys.glow.material.size = 60 + Math.sin(t * 4) * 18;
+      if (Z.ko <= 0) { Z.hp = Z.max; closePortals(); SP.msg('👁 DER ZEUGE ist wieder wach! Die Kristalle sind wieder versiegelt.', 4000); Z.atkT = 4; }
       return;
     }
     if (SP.mode !== 'fly') return;
@@ -419,6 +445,21 @@
   SP.buildFeatures = function (p) {
     const U = SP.U, r = rng(p.seed * 17 + 3), c1 = new T.Color(p.neb[0]), c2 = new T.Color(p.neb[1]);
     const add = (o, upd) => { U.add(o); if (upd) W.feats.push(upd); };
+    // Leuchtsäule über dem Heimweg – in jedem Universum von weitem sichtbar
+    if (W.back) { const bp = W.back.pos || W.back.g.position; const beam = new T.Mesh(new T.CylinderGeometry(26, 26, 9000, 16, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); beam.position.copy(bp); U.add(beam); const bl = label('⟲ HEIMWEG – zurück ins normale Universum', '#ffffff'); bl.scale.set(360, 50, 1); bl.position.copy(bp).add(V3(0, 190, 0)); U.add(bl); }
+    const rndV = (sx, sy, sz) => V3((r() - .5) * sx, (r() - .5) * sy, (r() - .5) * sz);
+    for (const f of p.feats) {
+      if (f === 'pilze') for (let i = 0; i < 26; i++) { const g = new T.Group(), h = 200 + r() * 600; const st = new T.Mesh(new T.CylinderGeometry(20, 34, h, 12), std(0xe8e0d0, .8)); st.position.y = h / 2; g.add(st); const cap = new T.Mesh(new T.SphereGeometry(140 + r() * 160, 24, 12, 0, 6.283, 0, Math.PI / 2), new T.MeshStandardMaterial({ color: c1, emissive: c1.clone().multiplyScalar(.5), roughness: .6 })); cap.scale.y = .55; cap.position.y = h; g.add(cap); { const gs = glowSprite(c1.getHex(), 900, .25); gs.position.y = h; g.add(gs); } g.position.copy(rndV(16000, 3000, 16000)); g.rotation.set(r() - .5, r() * 6, r() - .5); add(g); }
+      if (f === 'tentakel') for (let i = 0; i < 10; i++) { const pts = []; for (let k = 0; k < 10; k++) pts.push(V3(Math.sin(k * .7) * 220, k * 260, Math.cos(k * .5) * 160)); const tg = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, 70, 10), std(c2.clone().multiplyScalar(.6), .5, .1, { emissive: c2.clone().multiplyScalar(.15) })); const g = new T.Group(); g.add(tg); g.position.copy(rndV(14000, 1500, 14000)).add(V3(0, -2500, 0)); const ph = r() * 6; add(g, (dt, t) => { g.rotation.z = Math.sin(t * .4 + ph) * .3; g.rotation.x = Math.cos(t * .3 + ph) * .25; }); }
+      if (f === 'ruinen') for (let i = 0; i < 18; i++) { const g = new T.Group(), sm = std(0xc8c0a8, .9); const base = new T.Mesh(new T.BoxGeometry(500, 40, 400), sm); g.add(base); for (let k = 0; k < 6; k++) { if (r() < .25) continue; const c = new T.Mesh(new T.CylinderGeometry(22, 26, 260 * (.4 + r() * .6), 12), sm); c.position.set(-200 + (k % 3) * 200, 130, k < 3 ? -150 : 150); g.add(c); } const roof = new T.Mesh(new T.ConeGeometry(330, 120, 4), sm); roof.position.y = 330; roof.rotation.y = Math.PI / 4; if (r() < .6) g.add(roof); g.position.copy(rndV(18000, 4000, 18000)); g.rotation.set((r() - .5) * .6, r() * 6, (r() - .5) * .6); add(g); }
+      if (f === 'augen') { const eyes = []; for (let i = 0; i < 14; i++) { const g = new T.Group(), R0 = 120 + r() * 260; g.add(new T.Mesh(new T.SphereGeometry(R0, 28, 20), std(0xf4f0ea, .3))); const ir = new T.Mesh(new T.SphereGeometry(R0 * .45, 20, 14), basic(c1)); ir.position.z = R0 * .7; ir.scale.z = .45; g.add(ir); const pu = new T.Mesh(new T.SphereGeometry(R0 * .2, 16, 10), basic(0x000000)); pu.position.z = R0 * .92; pu.scale.z = .3; g.add(pu); g.position.copy(rndV(16000, 3000, 16000)); U.add(g); eyes.push(g); } W.feats.push(() => { for (const e of eyes) e.lookAt(ship.pos); }); }
+      if (f === 'baeume') for (let i = 0; i < 20; i++) { const g = new T.Group(), h = 300 + r() * 500; const tr = new T.Mesh(new T.CylinderGeometry(24, 40, h, 10), std(0x5a3a22, .9)); tr.position.y = h / 2; g.add(tr); for (let k = 0; k < 5; k++) { const l = new T.Mesh(new T.IcosahedronGeometry(120 + r() * 100, 1), new T.MeshStandardMaterial({ color: c2, emissive: c2.clone().multiplyScalar(.2), roughness: .8, flatShading: true })); l.position.set((r() - .5) * 200, h + (r() - .3) * 160, (r() - .5) * 200); g.add(l); } const rock = new T.Mesh(new T.ConeGeometry(200, 360, 7), std(0x4a4048, .9)); rock.rotation.x = Math.PI; rock.position.y = -180; g.add(rock); g.position.copy(rndV(18000, 3500, 18000)); add(g); }
+      if (f === 'pyramiden') for (let i = 0; i < 9; i++) { const g = new T.Group(), sz = 400 + r() * 700; const pm = new T.Mesh(new T.ConeGeometry(sz, sz * 1.1, 4), std(0x202028, .3, .8, { emissive: c1.clone().multiplyScalar(.1) })); g.add(pm); const wf = new T.LineSegments(new T.EdgesGeometry(new T.ConeGeometry(sz * 1.01, sz * 1.11, 4)), new T.LineBasicMaterial({ color: c1, fog: false })); g.add(wf); g.position.copy(rndV(20000, 3000, 20000)); const sp = (r() - .5) * .2; add(g, (dt) => { g.rotation.y += sp * dt; }); }
+      if (f === 'gitter') for (const y of [-1800, 2400]) { const gh = new T.GridHelper(40000, 80, c1, c2); gh.position.y = y; gh.material.transparent = true; gh.material.opacity = .45; gh.material.fog = false; add(gh); }
+      if (f === 'eis') { const m = new T.InstancedMesh(new T.ConeGeometry(1, 1, 5), new T.MeshStandardMaterial({ color: 0xcfe8ff, roughness: .1, metalness: .2, transparent: true, opacity: .85, flatShading: true }), 160), o = new T.Object3D(); for (let i = 0; i < 160; i++) { o.position.copy(rndV(16000, 4000, 16000)); o.rotation.set(r() * 3, r() * 3, r() * 3); o.scale.set(40 + r() * 80, 200 + r() * 700, 40 + r() * 80); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } add(m); }
+      if (f === 'schlangen') for (let i = 0; i < 3; i++) { const segs = [], mt = std(c1.clone().lerp(new T.Color(0x203020), .4), .5, .2, { emissive: c1.clone().multiplyScalar(.15) }); for (let k = 0; k < 30; k++) { const sg = new T.Mesh(new T.SphereGeometry(90 - k * 2, 14, 10), mt); U.add(sg); segs.push(sg); } const R1 = 3000 + r() * 5000, ph = r() * 6, hy = (r() - .5) * 2000; W.feats.push((dt, t) => { segs.forEach((sg, k) => { const a = t * .12 + ph - k * .035; sg.position.set(Math.cos(a) * R1, hy + Math.sin(a * 3) * 400, Math.sin(a) * R1); }); }); }
+      if (f === 'nebelsaeulen') for (let i = 0; i < 12; i++) { const m = new T.Mesh(new T.CylinderGeometry(300 + r() * 400, 600, 9000, 20, 1, true), new T.MeshBasicMaterial({ color: i % 2 ? c1 : c2, transparent: true, opacity: .08, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.copy(rndV(24000, 0, 24000)); add(m); }
+    }
     for (const f of p.feats) {
       if (f === 'quallen') for (let i = 0; i < 18; i++) { const g = new T.Group(), b = new T.Mesh(new T.SphereGeometry(40, 16, 10, 0, 6.283, 0, Math.PI / 2), new T.MeshBasicMaterial({ color: c1, transparent: true, opacity: .5, fog: false })); g.add(b); g.add(glowSprite(c1, 220, .4)); const lp = []; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; lp.push(Math.cos(a) * 30, 0, Math.sin(a) * 30, Math.cos(a) * 25, -160 - r() * 80, Math.sin(a) * 25); } const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); g.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: c2, transparent: true, opacity: .7, fog: false }))); g.position.set((r() - .5) * 16000, (r() - .5) * 3000, (r() - .5) * 16000); const ph = r() * 6; add(g, (dt, t) => { g.position.y += Math.sin(t * .6 + ph) * 20 * dt; b.scale.set(1 + Math.sin(t * 2 + ph) * .12, 1 - Math.sin(t * 2 + ph) * .1, 1 + Math.sin(t * 2 + ph) * .12); }); }
       if (f === 'kristall') { const m = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), std(c1, .1, .3, { emissive: c1.clone().multiplyScalar(.4), flatShading: true }), 50), o = new T.Object3D(); for (let i = 0; i < 50; i++) { o.position.set((r() - .5) * 20000, (r() - .5) * 4000, (r() - .5) * 20000); o.scale.set(60 + r() * 100, 300 + r() * 900, 60 + r() * 100); o.rotation.set(r() - .5, r() * 3, r() - .5); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } add(m); }

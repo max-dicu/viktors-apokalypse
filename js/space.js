@@ -1,7 +1,7 @@
 'use strict';
 // WELTALL (Teil 1): Sternenkreuzer auf der Heimatinsel → echter Start im Spiel → freier Flug durchs All.
 // Erde, Mond, 100 schwebende Inseln, Wurmloch-Paare (Tunnel im Spiel), Kometen, Alien-UFOs, Xel-Kreuzer,
-// das schwarze Loch zum SPALT (Zeitsprung), 500 eigene Universen. Ego-Sicht (Cockpit) und Außenansicht (V).
+// das schwarze Loch zum SPALT (Zeitsprung), 1000 eigene Universen (Kristalle im Spalt). Ego-Sicht (Cockpit) und Außenansicht (V).
 // Teil 2 (space2.js): Laufen auf Inseln, Piraten-Dublone, Entern von Alien-Schiffen, DER ZEUGE.
 (function () {
   const L = window.L, T = THREE, P = L.player;
@@ -154,7 +154,7 @@
 
   // ---------- Universen ----------
   const SYL = ['ka', 'lor', 'vin', 'zar', 'mu', 'thel', 'or', 'ix', 'quen', 'dra', 'sil', 'nok', 'pha', 'rii', 'gul', 've', 'oss', 'tan', 'ely', 'bru', 'xa', 'mir', 'zu', 'ark'];
-  const EPI = { quallen: 'der Leuchtquallen', kristall: 'der Kristallwälder', ringe: 'der goldenen Ringe', wuerfel: 'der Schwebewürfel', regenbogen: 'des Regenbogenstroms', staub: 'der Sternenstürme', wale: 'der Weltraumwale', uhr: 'der Uhrwerke', meteore: 'des Feuerregens', faeden: 'der Lichtfäden', spiegel: 'der Spiegelsonne', blasen: 'der Seifenblasen' };
+  const EPI = { quallen: 'der Leuchtquallen', kristall: 'der Kristallwälder', ringe: 'der goldenen Ringe', wuerfel: 'der Schwebewürfel', regenbogen: 'des Regenbogenstroms', staub: 'der Sternenstürme', wale: 'der Weltraumwale', uhr: 'der Uhrwerke', meteore: 'des Feuerregens', faeden: 'der Lichtfäden', spiegel: 'der Spiegelsonne', blasen: 'der Seifenblasen', pilze: 'der Riesenpilze', tentakel: 'der Tiefen-Tentakel', ruinen: 'der schwebenden Tempel', augen: 'der tausend Augen', baeume: 'der Himmelsbäume', pyramiden: 'der Neon-Pyramiden', gitter: 'des endlosen Gitters', eis: 'der Eisnadeln', schlangen: 'der Sternenschlangen', nebelsaeulen: 'der Nebelsäulen' };
   const FEATS = Object.keys(EPI);
   function hsl(h, s, l) { return `hsl(${((h % 360) + 360) % 360},${s}%,${l}%)`; }
   function uniParams(n) {
@@ -173,7 +173,7 @@
     };
   }
   SP.uniParams = uniParams;
-  SP.UNI_N = 500;
+  SP.UNI_N = 1000;
 
   // Gemeinsame Listen des aktuellen Universums
   const W = SP.W = { planets: [], islands: [], holes: [], comets: [], ufos: [], xels: [], bolts: [], feats: [], rift: null, earth: null, moon: null, spalt: null, back: null };
@@ -702,6 +702,7 @@ body.touch #spHud .keys{display:none}#spMap{position:fixed;inset:5vh 5vw;z-index
       const def = shipDef();
       H.tl.innerHTML = `<b>${curShip().name}</b><br>${Math.round(ship.spd * 3.6)} km/h${ship.boost < 4 ? ' · Turbo ' + Math.round(ship.boost / 4 * 100) + '%' : ''}<div class="bar"><i style="width:${clamp(ship.hull / def.hull, 0, 1) * 100}%;background:#ff4a5a"></i></div><div class="bar"><i style="width:${clamp(ship.shield / 60, 0, 1) * 100}%;background:#4ac0ff"></i></div>${L.save.coins || 0} 🪙`;
       H.comp.textContent = SP.uniName + (SP.compExtra ? SP.compExtra() : '');
+      homeArrow();
       H.x.style.display = SP.view === 'first' || true ? 'block' : 'none';
       scrT -= dt; if (scrT <= 0 && SP.view === 'first') { scrT = .25; drawScreen(); }
     } else if (SP.updateOther) SP.updateOther(dt);
@@ -710,6 +711,13 @@ body.touch #spHud .keys{display:none}#spMap{position:fixed;inset:5vh 5vw;z-index
     if (W.earth) W.earth.mesh.rotation.y += dt * .01;
     if (SP.updateAlways) SP.updateAlways(dt);
   }
+  // Pfeil zum Heimweg: in jedem fremden Universum (und im Spalt) zeigt er, wo es zurück ins normale Universum geht
+  const homeEl = document.createElement('div'); homeEl.style.cssText = 'position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);font:bold 14px Arial;color:#fff;text-shadow:0 0 6px #000,0 0 3px #000;text-align:center;display:none;white-space:nowrap'; document.body.appendChild(homeEl);
+  function homeArrow() { const hp = SP.uni === 'rift' ? V3(0, 200, 2600) : W.back ? (W.back.pos || W.back.g.position) : null; if (!hp || SP.uni === 0 || !SP.active || SP.mode !== 'fly') { homeEl.style.display = 'none'; return; }
+    const v = hp.clone().project(cam), behind = v.z > 1; let x = v.x, y = v.y; if (behind) { x = -x; y = -y; } const m = Math.max(Math.abs(x), Math.abs(y)); const off = behind || m > .9; if (off) { x = x / m * .9; y = y / m * .82; }
+    const d = Math.round(ship.pos.distanceTo(hp)); homeEl._t = performance.now(); homeEl.style.display = 'block'; homeEl.style.left = (x * .5 + .5) * innerWidth + 'px'; homeEl.style.top = (-y * .5 + .5) * innerHeight + 'px';
+    const ang = Math.atan2(-y, x) * 180 / Math.PI; homeEl.innerHTML = (off ? '<div style="font-size:30px;transform:rotate(' + ang + 'deg)">➤</div>' : '<div style="font-size:26px">⟲</div>') + 'HEIMWEG · ' + (d > 9999 ? (d / 1000).toFixed(1) + ' km' : d + ' m'); }
+  SP.homeEl = homeEl; setInterval(() => { if (performance.now() - (homeEl._t || 0) > 300) homeEl.style.display = 'none'; }, 200);
   SP.update = update; SP.updateBolts = updateBolts; SP.updateParticles = updateParticles; SP.spawnXels = spawnXels;
   SP.onBuildU = (n) => { if (n === 0) spawnXels(3); };
 
