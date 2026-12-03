@@ -2,7 +2,7 @@
 // Handy-Steuerung: Joystick links, Umsehen durch Wischen rechts, Knöpfe für alle Aktionen
 (function () {
   const L = window.L, $ = L.$;
-  const isTouch = /[?&]touch/.test(location.search) || matchMedia('(pointer: coarse)').matches;
+  const isTouch = /[?&]touch/.test(location.search) || (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)));
   L.isTouch = isTouch;
   if (!isTouch) return;
   document.body.classList.add('touch');
