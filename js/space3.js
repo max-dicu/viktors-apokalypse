@@ -4,7 +4,7 @@
 (function () {
   const L = window.L, T = THREE, SP = L.SPACE; if (!SP) return;
   const { V3 } = SP; const W = SP.W, ship = SP.ship;
-  const RS = new Map(); // pid -> { u, mode, ship mesh, astro, name, last }
+  const RS = SP.RS = new Map(); // pid -> { u, mode, ship mesh, astro, name, last, cw (Crew von), iw (im Schiff) }
   const online = () => L.net && L.net.role !== 'solo' && L.net.connected;
   const nameOf = (pid) => { const r = L.remotes && L.remotes.get(pid); return r ? r.name : 'Mitspieler'; };
   const colOf = (pid) => (L.mp && L.mp.color ? L.mp.color(pid) : '#ffb050');
@@ -14,7 +14,7 @@
     sendT -= dt; if (sendT > 0) return; sendT = 0.1;
     const s = SP.curShip(), q = ship.q, WK = SP.WK;
     const walking = SP.mode === 'walk' || SP.mode === 'interior';
-    L.mp.send({ t: 'sp', u: SP.uni, m: SP.mode, p: [Math.round(ship.pos.x), Math.round(ship.pos.y), Math.round(ship.pos.z)], q: [+q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)], k: s.kind, c: s.col || 0, w: walking ? [+WK.pos.x.toFixed(1), +WK.pos.y.toFixed(1), +WK.pos.z.toFixed(1), +(WK.myaw || 0).toFixed(2)] : 0 });
+    L.mp.send({ t: 'sp', u: SP.uni, m: SP.mode, p: [Math.round(ship.pos.x), Math.round(ship.pos.y), Math.round(ship.pos.z)], q: [+q.x.toFixed(3), +q.y.toFixed(3), +q.z.toFixed(3), +q.w.toFixed(3)], k: s.kind, c: s.col || 0, cw: SP.crew ? SP.crew.pid : -1, iw: (SP._real || SP.mode) === 'shipwalk' ? 1 : 0, w: walking ? [+WK.pos.x.toFixed(1), +WK.pos.y.toFixed(1), +WK.pos.z.toFixed(1), +(WK.myaw || 0).toFixed(2)] : 0 });
   };
   SP.netOff = function () { if (online()) L.mp.send({ t: 'sp', off: 1 }); for (const pid of [...RS.keys()]) drop(pid); };
   SP.netShot = function (o, d, col) { if (!online()) return; if ((SP._shotN = (SP._shotN || 0) + 1) % 2) return; L.mp.send({ t: 'spb', u: SP.uni, o: [Math.round(o.x), Math.round(o.y), Math.round(o.z)], d: [+d.x.toFixed(2), +d.y.toFixed(2), +d.z.toFixed(2)], c: col }); };
@@ -37,7 +37,7 @@
     if (m.off) { drop(from); return; }
     let r = RS.get(from);
     if (!r) { r = { pid: from }; RS.set(from, r); if (SP.active) L.msg && 0; }
-    r.u = m.u; r.mode = m.m; r.last = performance.now(); r.p = m.p; r.q = m.q; r.w = m.w;
+    r.u = m.u; r.mode = m.m; r.last = performance.now(); r.p = m.p; r.q = m.q; r.w = m.w; r.cw = typeof m.cw === 'number' ? m.cw : -1; r.iw = m.iw ? 1 : 0;
     if (r.kind !== m.k || r.c !== m.c || !r.mesh) {
       if (r.mesh && r.mesh.parent) r.mesh.parent.remove(r.mesh);
       r.kind = m.k; r.c = m.c; r.mesh = m.k === 'xel' ? SP.buildXel(m.c) : SP.buildKreuzer(new T.Color(colOf(from)).lerp(new T.Color(0xffffff), .55).getHex());
@@ -54,11 +54,13 @@
       if (now - r.last > 6000) { drop(pid); continue; }
       const same = SP.active && String(r.u) === String(SP.uni) && r.mode !== 'ascent' && r.mode !== 'descent' && r.mode !== 'tunnel' && r.mode !== 'jump' && r.mode !== 'interior';
       if (!r.mesh) continue;
-      if (same && r.mesh.parent !== SP.scene) SP.scene.add(r.mesh); else if (!same && r.mesh.parent) r.mesh.parent.remove(r.mesh);
+      const shipVis = same && r.cw < 0; // Crew-Mitglieder haben kein eigenes Schiff draußen
+      if (shipVis && r.mesh.parent !== SP.scene) SP.scene.add(r.mesh); else if (!shipVis && r.mesh.parent) r.mesh.parent.remove(r.mesh);
       if (!same) { if (r.astro.parent) r.astro.parent.remove(r.astro); continue; }
       r.tp.lerp(V3(r.p[0], r.p[1], r.p[2]), Math.min(1, dt * 8)); qTmp.set(r.q[0], r.q[1], r.q[2], r.q[3]); r.tq.slerp(qTmp, Math.min(1, dt * 8));
       r.mesh.position.copy(r.tp); r.mesh.quaternion.copy(r.tq);
-      if (r.w) { if (r.astro.parent !== SP.scene) SP.scene.add(r.astro); r.astro.position.set(r.w[0], r.w[1], r.w[2]); r.astro.rotation.y = r.w[3]; }
+      const myShip = SP.crew ? SP.crew.pid : (L.net ? L.net.pid : 0), inMine = SP.mode === 'shipwalk' && (r.cw >= 0 ? r.cw : pid) === myShip;
+      if (r.w && (r.iw ? inMine : SP.mode !== 'shipwalk')) { if (r.astro.parent !== SP.scene) SP.scene.add(r.astro); r.astro.position.set(r.w[0], r.w[1], r.w[2]); r.astro.rotation.y = r.w[3]; }
       else if (r.astro.parent) r.astro.parent.remove(r.astro);
       if (Math.random() < .3 && r.mode === 'fly') SP.emit(r.tp.clone().add(V3(0, 0, 0)), V3(0, 0, 0), '#60c8ff', .25, 4);
     }
@@ -67,7 +69,7 @@
   const ome = SP.mapExtra;
   SP.mapExtra = function (g, P2, dot) {
     if (ome) ome(g, P2, dot);
-    for (const [pid, r] of RS) if (String(r.u) === String(SP.uni) && r.p) dot(V3(r.p[0], r.p[1], r.p[2]), colOf(pid), 7, '🛸 ' + nameOf(pid));
+    for (const [pid, r] of RS) if (String(r.u) === String(SP.uni) && r.p && r.cw < 0) dot(V3(r.p[0], r.p[1], r.p[2]), colOf(pid), 7, '🛸 ' + nameOf(pid));
     if (online()) for (const [pid, r] of RS) if (String(r.u) !== String(SP.uni)) { g.fillStyle = colOf(pid); g.fillText('🛸 ' + nameOf(pid) + ': ' + (r.u === 0 ? 'Heimat-Universum' : r.u === 'rift' ? 'im Spalt' : 'Universum ' + r.u), 200, 40 + pid * 20); }
   };
   // Freunde, die gerade im All sind, auch von der Erde aus ankündigen

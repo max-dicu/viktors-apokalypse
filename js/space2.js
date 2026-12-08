@@ -27,7 +27,10 @@
   };
 
   // ================= Spieler-Schaden im All =================
+  // Sichtlinie durch Innenräume (keine Schüsse durch Wände), alle 0,35 s neu geprüft
+  function see(m) { m.losT = (m.losT || 0) - 1 / 60; if (m.losT > 0) return m.los; m.losT = .35; const a = m.pos, b = WK.pos; m.los = true; if (!WK.boxes) return true; const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 1.2); for (let i = 1; i < n && m.los; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; for (const q of WK.boxes) if (x > q[0] && x < q[2] && z > q[1] && z < q[3]) { m.los = false; break; } } return m.los; }
   SP.damagePlayer = function (d, why) {
+    if (performance.now() < (SP.protUntil || 0)) return;
     if (SP.godmode || (L.suitOn && L.suitOn())) { SP.hurtFlash = 1; return; }
     P.hp -= d; SP.hurtFlash = 1; L.snd.hurt && L.snd.hurt();
     if (P.hp <= 0) { P.hp = 1; SP.deathWhy = why; SP.dying = .01; }
@@ -174,8 +177,8 @@
       m.ph += dt * 6; const d = Math.hypot(WK.pos.x - m.pos.x, WK.pos.z - m.pos.z);
       if (m.kind === 'xel') {
         // Schütze: Abstand halten, zielen, feuern
-        if (d < 34) { m.aggro = true; } if (m.aggro) { const want = d < 9 ? -1 : d > 18 ? 1 : 0; const ax = (WK.pos.x - m.pos.x) / (d || 1), az = (WK.pos.z - m.pos.z) / (d || 1); let nx = m.pos.x + (ax * want + -az * Math.sin(m.ph * .3)) * 2.6 * dt, nz = m.pos.z + (az * want + ax * Math.sin(m.ph * .3)) * 2.6 * dt; if (!blocked(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } m.g.rotation.y = Math.atan2(ax, az);
-          m.cd -= dt; if (m.cd <= 0 && d < 34) { const wp = m.wpn; m.cd = wp ? wp.rate * (m.cap ? 2.5 : 6) : R(1.1, 2); const o = m.pos.clone().add(V3(0, 1.3 * (m.g.scale.y || 1), 0)); for (let q = 0; q < (wp ? Math.min(wp.n, 4) : 1); q++) SP.fireBolt(o.clone(), WK.pos.clone().add(V3(R(-.6, .6), 1.1, R(-.6, .6))).sub(o), wp ? Math.min(70, wp.spd * .35) : 42, wp ? wp.col : 0x9aff50, wp ? Math.max(5, wp.dmg * (m.cap ? .45 : .3)) : 7, false, .5); } }
+        const sees = d < 34 && see(m); if (sees) { m.aggro = true; } if (m.aggro) { const want = d < 9 ? -1 : d > 18 ? 1 : 0; const ax = (WK.pos.x - m.pos.x) / (d || 1), az = (WK.pos.z - m.pos.z) / (d || 1); let nx = m.pos.x + (ax * want + -az * Math.sin(m.ph * .3)) * 2.6 * dt, nz = m.pos.z + (az * want + ax * Math.sin(m.ph * .3)) * 2.6 * dt; if (!blocked(nx, nz)) { m.pos.x = nx; m.pos.z = nz; } m.g.rotation.y = Math.atan2(ax, az);
+          m.cd -= dt; if (m.cd <= 0 && sees) { const wp = m.wpn; m.cd = wp ? wp.rate * (m.cap ? 2.5 : 6) : R(1.1, 2); const o = m.pos.clone().add(V3(0, 1.3 * (m.g.scale.y || 1), 0)); for (let q = 0; q < (wp ? Math.min(wp.n, 4) : 1); q++) SP.fireBolt(o.clone(), WK.pos.clone().add(V3(R(-.6, .6), 1.1, R(-.6, .6))).sub(o), wp ? Math.min(70, wp.spd * .35) : 42, wp ? wp.col : 0x9aff50, wp ? Math.max(5, wp.dmg * (m.cap ? .45 : .3)) : 7, false, .5); } }
       } else {
         if (d < (m.boss ? 40 : 26) || m.aggro) { m.aggro = true; const ax = (WK.pos.x - m.pos.x) / (d || 1), az = (WK.pos.z - m.pos.z) / (d || 1); if (d > 1.6) { m.pos.x += ax * m.spd * dt; m.pos.z += az * m.spd * dt; } m.g.rotation.y = Math.atan2(ax, az); m.cd -= dt; if (d < 2 && m.cd <= 0 && Math.abs(WK.pos.y - m.pos.y) < 2) { m.cd = m.boss ? .8 : 1.1; SP.damagePlayer(m.boss ? 18 : 10, m.boss ? 'Der Geisterpirat hat dich erwischt' : 'Ein Inselmonster hat dich erwischt'); } }
         else { m.pos.x += Math.cos(m.ph * .1) * dt * 1.2; m.pos.z += Math.sin(m.ph * .13) * dt * 1.2; }
@@ -502,7 +505,7 @@
     return { g, base, boxes, console: V3(base.x, base.y, base.z - 84), hatch: V3(base.x, base.y, base.z + 8), aliens: 0 };
   }
   function startBoarding(x) {
-    clearInterior(); interior = buildInterior(); interior.xel = x;
+    clearInterior(); interior = buildInterior(); interior.xel = x; SP.protUntil = performance.now() + 2500;
     WK.boxes = interior.boxes; WK.floorY = interior.base.y; WK.pos.set(interior.base.x, interior.base.y, interior.base.z + 4); WK.yaw = 0; WK.pitch = 0;
     SP.U.visible = false; setSkyVis(false); if (ship.mesh) ship.mesh.visible = false;
     clearMons(); const spots = [[0, -30], [0, -45], [-16, -60], [16, -60], [-5, -62], [5, -62], [-6, -84], [6, -84], [0, -76]];
@@ -573,7 +576,7 @@
   SP.updateAlways = function (dt) {
     if (SP.uni === 'rift' && SP.mode !== 'fly') { /* Zeuge wartet */ }
   };
-  Object.assign(SP, { addMon, updateMons, clearMons, walkUpdate, stopWalk, setSkyVis, monsterMesh });
+  Object.assign(SP, { addMon, updateMons, clearMons, walkUpdate, stopWalk, setSkyVis, monsterMesh, clearInterior });
   SP.zeugeHit = zeugeHit; SP.startWalk = startWalk; SP.startBoarding = startBoarding;
   SP.onClearU = function () {
     built.length = 0; clearMons(); Z.g = null; Z.lines = null; Z.portals.length = 0; Z.shards.length = 0; Z.waves.length = 0; Z.beam = null; Z.atk = null;

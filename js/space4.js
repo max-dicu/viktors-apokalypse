@@ -161,7 +161,7 @@
     const cap = SP.addMon('xel', V3(bridge.x, base.y, bridge.z - 2), 900, 0x8a2a8a, { cap: true, boss: true }); cap.wpn = M.wpn; cap.g.scale.setScalar(1.7); cap.tg.r = 1.8;
     const crown = new T.Mesh(new T.ConeGeometry(.3, .5, 5), basic(0xffd040)); crown.position.y = 2.7; cap.g.add(crown);
     cap.onDie = () => captured(M);
-    SP.mode = 'mega'; SP.U.visible = false; SP.setSkyVis(false); scene.add(P.rig.root); if (ship.mesh) ship.mesh.visible = false;
+    SP.protUntil = performance.now() + 2500; SP.mode = 'mega'; SP.U.visible = false; SP.setSkyVis(false); scene.add(P.rig.root); if (ship.mesh) ship.mesh.visible = false;
     SP.msg('👽 An Bord des ' + M.name + '! Waffenkammer: ' + M.wpn.name + ' · Brücke: der Kapitän 👑', 6000);
   }
   function captured(M) {
@@ -271,5 +271,5 @@
   const oME = SP.mapExtra; SP.mapExtra = function (g, P2, dot) { if (oME) oME(g, P2, dot); for (const M of MEGA) if (!M.dead) dot(M.pos, '#9aff50', 9, '👽 ' + M.name); for (const w of WORLDS) dot(w.pos, '#ffd080', 8, w.icon + ' ' + w.name); };
   // Netz: Astronauten draußen/innen sichtbar
   const oN = SP.net; if (oN) SP.net = function (dt) { if (SP.mode === 'eva' || SP.mode === 'shipwalk' || SP.mode === 'mega') { const m = SP.mode; SP.mode = 'walk'; try { oN(dt); } finally { SP.mode = m; } } else oN(dt); };
-  SP.enterShipWalk = enterShipWalk; SP.enterMega = (i) => enterMega(MEGA[i || 0]); SP.startEva = startEva; SP.MEGA = MEGA;
+  SP.enterShipWalk = enterShipWalk; SP.clearRoomExt = () => { clearRoom(); if (P.rig.root.parent === scene) scene.remove(P.rig.root); if (astro) { astro.visible = false; scene.remove(astro); } }; SP.enterMega = (i) => enterMega(MEGA[i || 0]); SP.startEva = startEva; SP.MEGA = MEGA;
 })();
