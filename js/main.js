@@ -47,11 +47,12 @@
   // ---------- Zoom (Mausrad / I und O / Handy-Knopf): von Ego-Sicht bis weit weg ----------
   P.zoom = typeof L.save.zoom === 'number' ? L.save.zoom : 4;
   const ZOOM_STEPS = [4, 9, 15, 0, 2];
-  function setZoom(z) {
+  function setZoom(z, quiet) {
     const nz = L.clamp(z, 0, 16);
     if ((nz < 0.5) !== (P.zoom < 0.5)) L.msg(nz < 0.5 ? '👁️ Ego-Sicht' : '🎥 Schulter-Kamera', 1200);
-    P.zoom = nz; L.save.zoom = nz; L.persist();
+    P.zoom = nz; L.save.zoom = nz; if (!quiet) L.persist();
   }
+  L.setZoom = setZoom; L.getZoom = () => P.zoom;
   L.cycleZoom = function () {
     let i = ZOOM_STEPS.findIndex((s) => Math.abs(s - P.zoom) < 0.3);
     setZoom(ZOOM_STEPS[(i + 1) % ZOOM_STEPS.length]);

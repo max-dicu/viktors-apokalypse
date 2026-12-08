@@ -101,6 +101,9 @@
   // ---------- Joystick (links) und Umsehen (rechts) ----------
   const joy = $('tJoy'), knob = $('tKnob'), layer = $('tLook'), runBtn = $('tRun');
   let joyId = null, jx0 = 0, jy0 = 0, lookId = null, lx = 0, ly = 0;
+  // Zwei-Finger-Zoom (Pinch): zwei Finger auf dem Spielfeld, die nicht der Joystick sind – oder zwei, die fast gleichzeitig aufsetzen
+  const tp = new Map(); let pin = null;
+  function pinStart(a, b) { const A = tp.get(a), B = tp.get(b); if (!A || !B || !L.setZoom) return false; pin = { a, b, d0: Math.max(30, Math.hypot(A.x - B.x, A.y - B.y)), z0: L.getZoom() }; if (joyId !== null && (joyId === a || joyId === b)) { joyId = null; setJoy(0, 0); joy.classList.remove('act'); joy.style.left = ''; joy.style.top = ''; } lookId = null; return true; }
   const R = 55; let driveOn = false;
   function setJoy(x, y) {
     knob.style.transform = `translate(${x * R}px, ${y * R}px)`;
@@ -121,6 +124,9 @@
     e.preventDefault(); L.initAudio();
     for (const t of e.changedTouches) {
       if (hotbarTap(t.clientX, t.clientY)) continue;
+      const now = performance.now(); tp.set(t.identifier, { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: now });
+      if (!pin && !driveOn) { const all = [...tp.keys()].filter((k) => k !== t.identifier); const free = all.filter((k) => k !== joyId); if (all.length === 1) { const o = tp.get(all[0]); if (now - o.t0 < 300 && Math.hypot(o.x - o.x0, o.y - o.y0) < 14 && pinStart(all[0], t.identifier)) continue; } if (free.length === 1 && free[0] === lookId && (t.clientX >= innerWidth * 0.42 || joyId !== null) && pinStart(lookId, t.identifier)) continue; }
+      if (pin) continue;
       if (t.clientX < innerWidth * 0.42 && joyId === null && !driveOn) {
         joyId = t.identifier; jx0 = t.clientX; jy0 = t.clientY;
         joy.classList.add('act'); joy.style.left = (jx0 - 60) + 'px'; joy.style.top = (jy0 - 60) + 'px';
@@ -130,6 +136,8 @@
   }, { passive: false });
   layer.addEventListener('touchmove', (e) => {
     e.preventDefault();
+    for (const t of e.changedTouches) { const q = tp.get(t.identifier); if (q) { q.x = t.clientX; q.y = t.clientY; } }
+    if (pin) { const A = tp.get(pin.a), B = tp.get(pin.b); if (A && B) { const d = Math.max(10, Math.hypot(A.x - B.x, A.y - B.y)); L.setZoom(pin.z0 + (pin.d0 - d) / 22, true); } return; }
     for (const t of e.changedTouches) {
       if (t.identifier === joyId) {
         let dx = t.clientX - jx0, dy = t.clientY - jy0;
@@ -144,6 +152,8 @@
   }, { passive: false });
   const tend = (e) => {
     for (const t of e.changedTouches) {
+      tp.delete(t.identifier);
+      if (pin && (t.identifier === pin.a || t.identifier === pin.b)) { pin = null; L.persist(); }
       if (t.identifier === joyId) { joyId = null; setJoy(0, 0); joy.classList.remove('act'); joy.style.left = ''; joy.style.top = ''; }
       if (t.identifier === lookId) lookId = null;
     }
