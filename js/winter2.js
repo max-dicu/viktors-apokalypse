@@ -133,7 +133,7 @@
     if (L._festNow) return L._festNow;
     try { const o = {}; for (const p of new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date())) o[p.type] = +p.value; return { y: o.year, m: o.month, d: o.day }; } catch (e) { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
   }
-  L.viktorBirthday = () => { const t = berlinDay(); return t.y === 2026 && t.m === 12 && t.d === 10; };
+  L.viktorBirthday = () => { const t = berlinDay(); return t.m === 12 && t.d === 10; };
   let ribbon = null;
   function birthdayRibbon() {
     const on = L.viktorBirthday() && L.state === 'game';

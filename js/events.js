@@ -25,7 +25,7 @@
     if (t.m === 1 && t.d === 1 && t.h === 0) out.neujahr = true;
     if (t.m === 12 && t.d >= 24 && t.d <= 26) out.weihnachten = true;
     if (t.m === 4 && t.d === 21) out.geburtstag = true;
-    if (t.y === 2026 && t.m === 12 && t.d === 10) { out.geburtstag = true; out.viktor = true; }
+    if (t.m === 12 && t.d === 10) { out.geburtstag = true; out.viktor = true; }
     const E = easter(t.y), day = Date.UTC(t.y, t.m - 1, t.d), es = Date.UTC(t.y, E.m - 1, E.d), diff = Math.round((day - es) / 864e5);
     if (diff >= -2 && diff <= 1) out.ostern = true;
     return out;
