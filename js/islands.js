@@ -200,7 +200,7 @@
     for (let k = -3; k <= 3; k++) { const tt = new T.Mesh(L.GEO.cone, mat('#ffffff')); tt.scale.set(0.12, 0.35, 0.12); tt.rotation.x = Math.PI; tt.position.set(k * 0.22, -0.3, 5.3); g.add(tt); }
     g.scale.setScalar(1.6); L.scene.add(g); return g;
   }
-  function openSea(x, z) { let o = Math.max(Math.abs(x) - 1500, z - 1500, -z - 1650); for (const I of ISL) if (!I.dim) o = Math.min(o, Math.hypot(x - I.x, z - I.z) - I.r); return o; }
+  function openSea(x, z) { let o = Math.max(Math.abs(x) - 1500, z - 1500, -z - 1650); for (const I of ISL) if (!I.dim) o = Math.min(o, Math.hypot(x - I.x, z - I.z) - I.r); if (L.ARENA_ISL) for (const I of L.ARENA_ISL) o = Math.min(o, Math.hypot(x - I.x, z - I.z) - I.r - 700); return o; }
   L.openSea = openSea;
   function updateSea(dt) {
     if (L.noSea(P.x) || L.voyageOn) return; // keine Haie/Meeresriesen im Schattenreich, auf dem Mond usw.
